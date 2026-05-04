@@ -74,9 +74,8 @@ try {
     $qrCode = 'INV_' . time() . '_' . rand(1000, 9999);
     
     // Tạo invoice - đặt payment_method = NULL để đánh dấu chưa thanh toán
-    // Không dùng discount và final_amount nếu cột không tồn tại
-    $sql = "INSERT INTO invoices (invoice_number, user_id, total_amount, qr_code, payment_method, pharmacy_id) 
-            VALUES (?, ?, 0, ?, NULL, ?)";
+    $sql = "INSERT INTO invoices (invoice_number, user_id, total_amount, discount, final_amount, qr_code, payment_method, pharmacy_id) 
+            VALUES (?, ?, 0, 0, 0, ?, NULL, ?)";
     $stmt = $conn->prepare($sql);
     $stmt->execute([
         $invoiceNumber,
@@ -149,9 +148,9 @@ try {
     
     // Cập nhật tổng tiền của invoice
     $finalAmount = $totalAmount - $discount;
-    $sql = "UPDATE invoices SET total_amount = ? WHERE invoice_id = ?";
+    $sql = "UPDATE invoices SET total_amount = ?, discount = ?, final_amount = ? WHERE invoice_id = ?";
     $stmt = $conn->prepare($sql);
-    $stmt->execute([$totalAmount, $invoiceId]);
+    $stmt->execute([$totalAmount, $discount, $finalAmount, $invoiceId]);
     
     $conn->commit();
     

@@ -69,15 +69,15 @@
                                             <code class="small"><?php echo $medicine['qr_code']; ?></code>
                                         </div>
                                     <?php else: ?>
-                                        <div class="text-muted mb-3">
-                                            <i class="bi bi-exclamation-triangle fs-1"></i>
-                                            <p>File QR không tồn tại</p>
+                                        <div class="text-danger mb-3 py-4">
+                                            <p class="mb-0">⚠️ File QR không tồn tại</p>
+                                            <small>Nhấn "Tạo lại QR" để tạo file mới</small>
                                         </div>
                                     <?php endif; ?>
                                 <?php else: ?>
-                                    <div class="text-muted mb-3">
-                                        <i class="bi bi-qr-code fs-1"></i>
-                                        <p>Chưa có mã QR</p>
+                                    <div class="text-muted mb-3 py-4">
+                                        <p class="mb-0">Chưa có mã QR</p>
+                                        <small>Nhấn nút "Tạo lại QR" bên dưới</small>
                                     </div>
                                 <?php endif; ?>
                                 

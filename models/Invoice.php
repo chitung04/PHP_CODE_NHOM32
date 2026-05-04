@@ -103,7 +103,9 @@ class Invoice {
      * Lấy chi tiết hóa đơn
      */
     public function getDetails($invoiceId) {
-        $sql = "SELECT id.*, m.medicine_name, u.unit_name
+        $sql = "SELECT id.detail_id, id.invoice_id, id.medicine_id, id.batch_id, 
+                       id.quantity, id.unit_price, id.subtotal,
+                       m.medicine_name, u.unit_name
                 FROM invoice_details id
                 LEFT JOIN medicines m ON id.medicine_id = m.medicine_id
                 LEFT JOIN units u ON m.unit_id = u.unit_id
@@ -175,12 +177,21 @@ class Invoice {
             
             // Hoàn trả số lượng về batch
             foreach ($details as $item) {
-                $sql = "UPDATE batches SET quantity = quantity + ? WHERE batch_id = ?";
-                $this->db->execute($sql, [$item['quantity'], $item['batch_id']]);
+                // Lấy thông tin batch hiện tại
+                $sql = "SELECT quantity FROM batches WHERE batch_id = ?";
+                $stmt = $conn->prepare($sql);
+                $stmt->execute([$item['batch_id']]);
+                $batchInfo = $stmt->fetch();
                 
-                // Cập nhật lại status nếu batch đã sold_out
-                $sql = "UPDATE batches SET status = 'active' WHERE batch_id = ? AND status = 'sold_out'";
-                $this->db->execute($sql, [$item['batch_id']]);
+                if ($batchInfo) {
+                    // Hoàn trả số lượng
+                    $newQuantity = $batchInfo['quantity'] + $item['quantity'];
+                    
+                    $sql = "UPDATE batches SET quantity = ?, status = 'active' WHERE batch_id = ?";
+                    $this->db->execute($sql, [$newQuantity, $item['batch_id']]);
+                    
+                    error_log("Invoice delete: Restored " . $item['quantity'] . " to batch " . $item['batch_id'] . " (from " . $batchInfo['quantity'] . " to " . $newQuantity . ")");
+                }
             }
             
             // Xóa invoice details

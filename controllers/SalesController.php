@@ -358,10 +358,7 @@ class SalesController {
                 $oldInvoice = $this->invoiceModel->getById($oldInvoiceId);
                 $oldDetails = $this->invoiceModel->getDetails($oldInvoiceId);
                 
-                // QUAN TRỌNG: Hoàn trả tồn kho trước khi xóa đơn hàng
-                $this->restoreInventoryFromCancelledOrder($oldInvoiceId);
-                
-                // Xóa đơn hàng cũ chưa hoàn tất
+                // Xóa đơn hàng cũ chưa hoàn tất (delete() sẽ tự động hoàn trả tồn kho)
                 $this->invoiceModel->delete($oldInvoiceId);
                 
                 // GHI LOG HỦY ĐƠN HÀNG
@@ -402,12 +399,24 @@ class SalesController {
                 $conn->beginTransaction();
                 
                 foreach ($details as $item) {
-                    // Hoàn trả số lượng về batch
-                    $sql = "UPDATE batches SET quantity = quantity + ?, status = 'active' WHERE batch_id = ?";
+                    // Lấy thông tin batch hiện tại
+                    $sql = "SELECT quantity, status FROM batches WHERE batch_id = ?";
                     $stmt = $conn->prepare($sql);
-                    $stmt->execute([$item['quantity'], $item['batch_id']]);
+                    $stmt->execute([$item['batch_id']]);
+                    $batchInfo = $stmt->fetch();
                     
-                    error_log("Restored inventory: " . $item['medicine_name'] . " x " . $item['quantity'] . " to batch " . $item['batch_id']);
+                    if ($batchInfo) {
+                        // Hoàn trả số lượng về batch
+                        $newQuantity = $batchInfo['quantity'] + $item['quantity'];
+                        
+                        $sql = "UPDATE batches SET quantity = ?, status = 'active' WHERE batch_id = ?";
+                        $stmt = $conn->prepare($sql);
+                        $stmt->execute([$newQuantity, $item['batch_id']]);
+                        
+                        error_log("Restored inventory: " . $item['medicine_name'] . " x " . $item['quantity'] . " to batch " . $item['batch_id'] . " (from " . $batchInfo['quantity'] . " to " . $newQuantity . ")");
+                    } else {
+                        error_log("Warning: Batch " . $item['batch_id'] . " not found, cannot restore inventory");
+                    }
                 }
                 
                 $conn->commit();

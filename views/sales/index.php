@@ -212,7 +212,8 @@
                                 <tr data-category-id="<?php echo $med['category_id'] ?? ''; ?>">
                                     <td>
                                         <a href="#" class="text-decoration-none medicine-detail-link" 
-                                           data-medicine-id="<?php echo $med['medicine_id']; ?>">
+                                           data-medicine-id="<?php echo $med['medicine_id']; ?>"
+                                           onclick="event.preventDefault(); openMedicineDetail(<?php echo $med['medicine_id']; ?>); return false;">
                                             <strong class="text-primary"><?php echo htmlspecialchars($med['medicine_name']); ?></strong>
                                         </a>
                                         <?php if (!empty($med['category_name'])): ?>
@@ -273,7 +274,6 @@
                                         <th>Tên thuốc</th>
                                         <th>Giá</th>
                                         <th>Tồn kho</th>
-                                        <th>QR Code</th>
                                         <th width="100">Số lượng</th>
                                         <th width="80">Thao tác</th>
                                     </tr>
@@ -290,30 +290,18 @@
                                                 <?php endif; ?>
                                             </td>
                                             <td><?php echo number_format($med['price']); ?>đ</td>
-                                            <td><span class="badge bg-info"><?php echo $inventory; ?></span></td>
-                                            <td class="text-center">
-                                                <?php if (!empty($med['qr_code'])): ?>
-                                                    <?php 
-                                                    $qrImagePath = 'assets/qrcodes/' . $med['qr_code'] . '.png';
-                                                    if (file_exists($qrImagePath)): 
-                                                    ?>
-                                                        <img src="<?php echo $qrImagePath; ?>" 
-                                                             alt="QR" 
-                                                             style="width: 30px; height: 30px; cursor: pointer;"
-                                                             class="qr-preview-modal"
-                                                             data-qr="<?php echo htmlspecialchars($med['qr_code']); ?>"
-                                                             title="Click để xem QR">
-                                                    <?php else: ?>
-                                                        <i class="bi bi-qr-code text-muted" title="QR chưa tạo"></i>
-                                                    <?php endif; ?>
-                                                <?php else: ?>
-                                                    <span class="text-muted">-</span>
-                                                <?php endif; ?>
+                                            <td>
+                                                <span class="badge bg-info inventory-badge" 
+                                                      data-medicine-id="<?php echo $med['medicine_id']; ?>"
+                                                      data-original-inventory="<?php echo $inventory; ?>">
+                                                    <?php echo $inventory; ?>
+                                                </span>
                                             </td>
                                             <td>
                                                 <input type="number" class="form-control form-control-sm medicine-quantity" 
                                                        min="0" max="<?php echo $inventory; ?>" value="0"
                                                        data-id="<?php echo $med['medicine_id']; ?>"
+                                                       data-max-inventory="<?php echo $inventory; ?>"
                                                        style="width: 70px;">
                                             </td>
                                             <td>
@@ -458,6 +446,31 @@ function formatNumber(num) {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
+// Open medicine detail modal (wrapper function for onclick)
+function openMedicineDetail(medicineId) {
+    console.log('openMedicineDetail called with ID:', medicineId);
+    
+    // Show modal
+    const modalElement = document.getElementById('medicineDetailModal');
+    if (!modalElement) {
+        console.error('Modal element not found');
+        alert('ERROR: Modal element not found!');
+        return;
+    }
+    
+    try {
+        const modal = new bootstrap.Modal(modalElement);
+        modal.show();
+        console.log('Modal shown successfully');
+        
+        // Load detail
+        loadMedicineDetail(medicineId);
+    } catch (error) {
+        console.error('Error opening modal:', error);
+        alert('ERROR: ' + error.message);
+    }
+}
+
 // Load medicine detail
 function loadMedicineDetail(medicineId) {
     console.log('Loading medicine detail for ID:', medicineId);
@@ -484,7 +497,7 @@ function loadMedicineDetail(medicineId) {
     
     console.log('Sending AJAX request for medicine ID:', medicineId);
     
-    fetch('ajax/get_medicine_detail.php', {
+    fetch('ajax/get_medicine_detail_simple.php', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -727,40 +740,6 @@ function displayMedicineDetail(data) {
                         </div>
                     </div>
                 </div>
-
-                <!-- QR Code -->
-                ${medicine.qr_code ? `
-                <div class="card">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="bi bi-qr-code me-2"></i>Mã QR - Google Search</h5>
-                    </div>
-                    <div class="card-body text-center">
-                        <div class="alert alert-success mb-3">
-                            <i class="bi bi-check-circle"></i>
-                            <strong>QR Code Google Search:</strong> Quét bằng điện thoại để tìm thông tin chính thống về thuốc này.
-                        </div>
-                        
-                        <img src="assets/qrcodes/${medicine.qr_code}.png" 
-                             alt="QR Code" 
-                             class="img-fluid mb-3"
-                             style="max-width: 200px; border: 2px solid #dee2e6; border-radius: 10px;"
-                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                        
-                        <div class="alert alert-warning" style="display: none;">
-                            <i class="bi bi-exclamation-triangle"></i>
-                            QR Code chưa được tạo
-                        </div>
-                        
-                        <p class="text-muted small mb-2">
-                            <code>${medicine.qr_code}</code>
-                        </p>
-                        
-                        <small class="text-muted d-block">
-                            <i class="bi bi-phone"></i> Quét bằng điện thoại để tự động mở Google Search
-                        </small>
-                    </div>
-                </div>
-                ` : ''}
             </div>
         </div>
     `;
@@ -1702,6 +1681,67 @@ document.getElementById('categoryFilterModal').addEventListener('show.bs.modal',
 });
 
 console.log('Script loaded successfully');
+
+// Update inventory display when quantity changes
+document.addEventListener('input', function(e) {
+    if (e.target.classList.contains('medicine-quantity')) {
+        const input = e.target;
+        const medicineId = input.getAttribute('data-id');
+        const maxInventory = parseInt(input.getAttribute('data-max-inventory')) || 0;
+        const currentQuantity = parseInt(input.value) || 0;
+        
+        // Find the inventory badge for this medicine
+        const inventoryBadge = document.querySelector(`.inventory-badge[data-medicine-id="${medicineId}"]`);
+        
+        if (inventoryBadge) {
+            const originalInventory = parseInt(inventoryBadge.getAttribute('data-original-inventory')) || 0;
+            const remainingInventory = originalInventory - currentQuantity;
+            
+            // Update badge text
+            inventoryBadge.textContent = remainingInventory;
+            
+            // Change badge color based on remaining inventory
+            inventoryBadge.classList.remove('bg-info', 'bg-warning', 'bg-danger', 'bg-success');
+            if (remainingInventory <= 0) {
+                inventoryBadge.classList.add('bg-danger');
+            } else if (remainingInventory < 10) {
+                inventoryBadge.classList.add('bg-warning');
+            } else {
+                inventoryBadge.classList.add('bg-info');
+            }
+        }
+        
+        // Validate quantity doesn't exceed max
+        if (currentQuantity > maxInventory) {
+            input.value = maxInventory;
+            alert(`Số lượng không được vượt quá tồn kho (${maxInventory})`);
+        }
+    }
+});
+
+// Reset inventory display when modal closes or order is saved
+function resetInventoryDisplay() {
+    document.querySelectorAll('.inventory-badge').forEach(badge => {
+        const originalInventory = parseInt(badge.getAttribute('data-original-inventory')) || 0;
+        badge.textContent = originalInventory;
+        badge.classList.remove('bg-warning', 'bg-danger', 'bg-success');
+        badge.classList.add('bg-info');
+    });
+    
+    document.querySelectorAll('.medicine-quantity').forEach(input => {
+        input.value = 0;
+    });
+}
+
+// Reset when modal is closed
+const createOrderModal = document.getElementById('createOrderModal');
+if (createOrderModal) {
+    createOrderModal.addEventListener('hidden.bs.modal', function () {
+        console.log('Modal closed, resetting inventory display');
+        resetInventoryDisplay();
+    });
+}
+
 </script>
 
 <?php require_once 'views/layouts/footer.php'; ?>

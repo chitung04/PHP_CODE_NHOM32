@@ -3,14 +3,23 @@
  * AJAX endpoint để lấy chi tiết thuốc
  */
 
+session_start();
+
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Medicine.php';
 require_once __DIR__ . '/../models/Database.php';
+require_once __DIR__ . '/../helpers/pharmacy.php';
 
 header('Content-Type: application/json');
 
 try {
+    // Kiểm tra pharmacy_id
+    $pharmacyId = getCurrentPharmacyId();
+    if (!$pharmacyId) {
+        throw new Exception('Không tìm thấy thông tin nhà thuốc');
+    }
+    
     if (!isset($_POST['medicine_id']) || !is_numeric($_POST['medicine_id'])) {
         throw new Exception('ID thuốc không hợp lệ');
     }
@@ -22,6 +31,11 @@ try {
     $medicine = $medicineModel->getById($medicineId);
     if (!$medicine) {
         throw new Exception('Không tìm thấy thuốc');
+    }
+    
+    // Kiểm tra thuốc có thuộc pharmacy này không
+    if ($medicine['pharmacy_id'] != $pharmacyId) {
+        throw new Exception('Không có quyền xem thuốc này');
     }
     
     // Lấy tổng tồn kho
@@ -42,10 +56,10 @@ try {
     $sql = "SELECT id.*, i.invoice_number, i.created_at
             FROM invoice_details id
             JOIN invoices i ON id.invoice_id = i.invoice_id
-            WHERE id.medicine_id = ?
+            WHERE id.medicine_id = ? AND i.pharmacy_id = ?
             ORDER BY i.created_at DESC
             LIMIT 10";
-    $stmt = $db->query($sql, [$medicineId]);
+    $stmt = $db->query($sql, [$medicineId, $pharmacyId]);
     $salesHistory = $stmt->fetchAll();
     
     // Tính toán thống kê
@@ -69,9 +83,17 @@ try {
     ]);
     
 } catch (Exception $e) {
+    error_log("Error in get_medicine_detail.php: " . $e->getMessage());
+    error_log("Stack trace: " . $e->getTraceAsString());
+    
+    http_response_code(400);
     echo json_encode([
         'success' => false,
-        'message' => $e->getMessage()
+        'message' => $e->getMessage(),
+        'debug' => [
+            'file' => $e->getFile(),
+            'line' => $e->getLine()
+        ]
     ]);
 }
 ?>
