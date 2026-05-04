@@ -1,18 +1,140 @@
-# Environment file
+# ============================================================================
+# .gitignore - Loại bỏ file không cần thiết
+# ============================================================================
+
+# Environment files (chứa thông tin nhạy cảm)
 .env
+.env.local
+.env.production
 
-# Uploaded files
-uploads/backups/*.sql
-assets/qrcodes/*.png
-
-# Logs
-logs/*.log
-
-# IDE
+# IDE & Editor
 .vscode/
 .idea/
+*.code-workspace
 .kiro/
 
-# OS
+# Test & Debug files
+test_*.php
+debug_*.php
+check_*.php
+fix_*.php
+verify_*.php
+create_test_*.php
+quick_*.php
+simple_*.php
+*_test.html
+*_debug.php
+
+# Temporary & Backup files
+*_backup.sql
+*_old.php
+database_backup.sql
+DATABASE_BACKUP_*.sql
+
+# Documentation files (giữ README.md)
+*_SUMMARY.md
+*_GUIDE.md
+*_COMPLETE.md
+*_STATUS.md
+*_REPORT.md
+AUTO_DATA_GENERATION_SUMMARY.md
+BAO_CAO_DATABASE_HIEN_TAI.md
+COMPLETED_FIXES.md
+FINAL_ROOT_ADMIN_GUIDE.md
+FINAL_SYSTEM_STATUS.md
+FIX_*.md
+HUONG_DAN_*.md
+IMPLEMENTATION_COMPLETE.md
+IMPORT_CSV_GUIDE.md
+KET_QUA_TEST.txt
+KIEM_TRA_NGAY.md
+MULTI_TENANT_*.md
+PRESENTATION_READY.md
+QR_CODE_FIX_SUMMARY.md
+QUICK_*.md
+ROOT_ADMIN_*.md
+SECURE_SESSION_GUIDE.md
+SYSTEM_CHECK_COMPLETE.md
+TEST_RESULTS_SUMMARY.md
+UPDATE_MODELS_PHARMACY_FILTER.md
+deploy_guide.md
+enable_gd_extension.md
+qr_fix_summary.md
+system_status_summary.md
+test_profile_flow.md
+
+# SQL files không cần (giữ qlnt_db.sql)
+add_*.sql
+update_*.sql
+fix_*.sql
+import_batches.sql
+database_multi_tenant_schema.sql
+database_operations_summary.md
+FINAL_DATABASE_COMPLETE.sql
+ULTIMATE_DATABASE_FINAL.sql
+
+# Setup & Install scripts
+setup_*.php
+install_*.php
+auto_import_database.php
+import_database_auto.php
+manage_root_admin.php
+reset_*.php
+update_*.php
+delete_user.php
+run_*.php
+regenerate_*.php
+
+# Audit & System check scripts
+audit_system_summary.php
+cleanup_audit_logs.php
+view_audit_logs.php
+view_all_passwords.php
+
+# Medicine & QR specific test files
+medicine_info*.php
+public_medicine_info.php
+invoice_info.php
+qr.php
+create_*_qr*.php
+generate_*.php
+
+# Dashboard & System files
+dashboard_fixed.php
+system_check_and_fix.php
+diagnose_and_fix.php
+
+# Logout files (giữ logout_simple.php nếu cần)
+# logout_simple.php
+
+# Tools folder test files
+tools/fix_*.php
+tools/regenerate_*.php
+tools/generate_*.php
+tools/test_*.php
+
+# Test HTML files
+*.html
+!views/**/*.html
+
+# Logs
+logs/
+*.log
+
+# Uploads
+uploads/
+!uploads/.gitkeep
+
+# QR Codes (có thể giữ hoặc bỏ)
+# assets/qrcodes/*.png
+# ajax/assets/qrcodes/*.png
+
+# OS files
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# PHP
+*.cache
+vendor/
+composer.lock
