@@ -4,6 +4,7 @@ session_start();
 // Đường dẫn tuyệt đối
 $basePath = dirname(__DIR__);
 require_once $basePath . '/config/config.php';
+require_once $basePath . '/config/database.php';
 require_once $basePath . '/models/Medicine.php';
 require_once $basePath . '/helpers/secure_session.php';
 

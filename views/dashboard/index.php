@@ -232,31 +232,38 @@ $todayRevenue = $invoiceModel->getTotalRevenue(date('Y-m-d'), date('Y-m-d'));
 
 <style>
 .welcome-card {
-    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     color: #1f2937;
     border-radius: 15px;
     padding: 30px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    border: 2px solid #e5e7eb;
+    border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
 .welcome-card h2 {
     color: #1e40af;
     font-weight: 700;
+    text-shadow: 0 2px 4px rgba(255, 255, 255, 0.9);
 }
 
 .welcome-card p {
-    color: #6b7280;
+    color: #1f2937;
     font-size: 1.1rem;
+    font-weight: 500;
+    text-shadow: 0 2px 4px rgba(255, 255, 255, 0.9);
 }
 
 .stat-card {
     border-radius: 15px;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.5);
     box-shadow: 0 2px 10px rgba(0,0,0,0.1);
     transition: all 0.3s ease;
     cursor: pointer;
-    background: white;
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     min-height: 160px;
     display: flex;
     align-items: center;
@@ -265,6 +272,7 @@ $todayRevenue = $invoiceModel->getTotalRevenue(date('Y-m-d'), date('Y-m-d'));
 .stat-card:hover {
     transform: translateY(-5px);
     box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+    background: rgba(255, 255, 255, 0.45);
 }
 
 .stat-card .card-body {
@@ -278,18 +286,27 @@ $todayRevenue = $invoiceModel->getTotalRevenue(date('Y-m-d'), date('Y-m-d'));
 
 .stat-icon {
     font-size: 3rem;
-    opacity: 0.8;
+    opacity: 0.95;
     margin-bottom: 1rem;
+    filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.5));
 }
 
 .stat-card h3 {
     font-size: 2rem;
     font-weight: 700;
     margin: 0.5rem 0;
+    text-shadow: 0 2px 4px rgba(255, 255, 255, 0.9);
 }
 
 .stat-card p {
     margin-bottom: 0.25rem;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9);
+}
+
+.stat-card small {
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9);
 }
 
 a.text-decoration-none .stat-card {
@@ -298,6 +315,107 @@ a.text-decoration-none .stat-card {
 
 a.text-decoration-none:hover .stat-card {
     text-decoration: none;
+}
+
+/* Làm mờ các card khác */
+.card {
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.card-header.bg-white {
+    background: rgba(255, 255, 255, 0.15) !important;
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.card-header h5 {
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(255, 255, 255, 0.9);
+}
+
+.list-group-item {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.list-group-item:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.list-group-item h6,
+.list-group-item p,
+.list-group-item small {
+    text-shadow: 0 1px 3px rgba(255, 255, 255, 0.8);
+}
+
+.btn-outline-primary,
+.btn-outline-success,
+.btn-outline-info,
+.btn-outline-warning,
+.btn-outline-secondary {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border-width: 2px;
+    font-weight: 600;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-success:hover,
+.btn-outline-info:hover,
+.btn-outline-warning:hover,
+.btn-outline-secondary:hover {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.btn-outline-primary i,
+.btn-outline-success i,
+.btn-outline-info i,
+.btn-outline-warning i,
+.btn-outline-secondary i {
+    filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.5));
+}
+
+/* Giữ màu đậm cho nút thao tác nhanh trong dashboard */
+.card .btn-outline-primary,
+.card .btn-outline-success,
+.card .btn-outline-info,
+.card .btn-outline-warning,
+.card .btn-outline-secondary {
+    background: white !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.card .btn-outline-primary:hover {
+    background: #0d6efd !important;
+    color: white !important;
+}
+
+.card .btn-outline-success:hover {
+    background: #198754 !important;
+    color: white !important;
+}
+
+.card .btn-outline-info:hover {
+    background: #0dcaf0 !important;
+    color: white !important;
+}
+
+.card .btn-outline-warning:hover {
+    background: #ffc107 !important;
+    color: #000 !important;
+}
+
+.card .btn-outline-secondary:hover {
+    background: #6c757d !important;
+    color: white !important;
 }
 </style>
 

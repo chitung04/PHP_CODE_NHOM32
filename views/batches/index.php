@@ -32,7 +32,7 @@
                             <i class="bi bi-search"></i>
                         </span>
                         <input type="text" class="form-control border-start-0" id="searchInput" 
-                               placeholder="Tìm kiếm lô thuốc, QR code..." autocomplete="off">
+                               placeholder="Tìm kiếm lô thuốc..." autocomplete="off">
                         <button class="btn btn-primary" type="button" id="searchButton">
                             <i class="bi bi-search me-1"></i>Tìm
                         </button>
@@ -57,7 +57,6 @@
                         <th>Ngày nhập</th>
                         <th>Hạn sử dụng</th>
                         <th>Trạng thái</th>
-                        <th>QR Code</th>
                         <th>Thao tác</th>
                     </tr>
                 </thead>
@@ -99,30 +98,9 @@
                                 </span>
                             </td>
                             <td>
-                                <?php if (!empty($batch['qr_code'])): ?>
-                                    <div class="d-flex align-items-center">
-                                        <small class="text-muted me-2"><?php echo htmlspecialchars($batch['qr_code']); ?></small>
-                                        <div class="btn-group" role="group">
-                                            <button class="btn btn-sm btn-outline-info" 
-                                                    onclick="viewMedicineInfo('<?php echo htmlspecialchars($batch['qr_code']); ?>')"
-                                                    title="Xem thông tin thuốc">
-                                                <i class="bi bi-info-circle"></i>
-                                            </button>
-                                            <button class="btn btn-sm btn-outline-primary" 
-                                                    onclick="testQRCode('<?php echo htmlspecialchars($batch['qr_code']); ?>')"
-                                                    title="Test QR Code">
-                                                <i class="bi bi-qr-code"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                <?php else: ?>
-                                    <span class="text-muted">Chưa có QR</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
                                 <a href="index.php?page=batches&action=view&id=<?php echo $batch['batch_id']; ?>" 
                                    class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-eye"></i>
+                                    <i class="bi bi-eye"></i> Xem chi tiết
                                 </a>
                             </td>
                         </tr>

@@ -190,7 +190,7 @@
                                 <i class="bi bi-person-fill"></i>
                             </span>
                             <input type="text" class="form-control" name="username" 
-                                   placeholder="admin, nhanvien1, nhanvien2" required autofocus
+                                   placeholder="Nhập tên đăng nhập" required autofocus
                                    value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
                         </div>
                     </div>
@@ -202,7 +202,7 @@
                                 <i class="bi bi-lock-fill"></i>
                             </span>
                             <input type="password" class="form-control" name="password" 
-                                   placeholder="123456" required id="password">
+                                   placeholder="Nhập mật khẩu" required id="password">
                             <button class="btn btn-outline-secondary" type="button" id="togglePassword">
                                 <i class="bi bi-eye" id="eyeIcon"></i>
                             </button>
@@ -219,15 +219,6 @@
                     <small class="text-muted">
                         Chưa có tài khoản? 
                         <a href="index.php?page=auth&action=register" class="text-primary fw-bold">Đăng ký ngay</a>
-                    </small>
-                </div>
-                
-                <div class="mt-2 text-center">
-                    <small class="text-muted">
-                        <strong>Tài khoản test:</strong><br>
-                        <span class="badge bg-primary me-1">admin</span> / 123456 (Quản lý)<br>
-                        <span class="badge bg-info me-1">nhanvien1</span> / 123456 (Nhân viên)<br>
-                        <span class="badge bg-info me-1">nhanvien2</span> / 123456 (Nhân viên)
                     </small>
                 </div>
             </div>

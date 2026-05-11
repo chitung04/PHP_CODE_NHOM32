@@ -5,23 +5,11 @@ require_once 'helpers/url_helper.php';
 
 // Kiểm tra xem QR code có thể hoạt động không
 $qrCodeEnabled = canQRCodeWork();
-$localhostWarning = isLocalhost() ? getLocalhostWarning() : null;
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <?php if (isManager()): ?>
         <h2><i class="bi bi-capsule me-2"></i>Quản lý thuốc</h2>
-        <div>
-            <a href="generate_missing_medicine_qr.php" 
-               class="btn btn-outline-warning me-2"
-               target="_blank"
-               title="Tạo QR code cho các thuốc chưa có hình ảnh QR">
-                <i class="bi bi-qr-code me-1"></i>Tạo QR code
-            </a>
-            <a href="index.php?page=medicines&action=create" class="btn btn-primary">
-                <i class="bi bi-plus-circle me-2"></i>Thêm thuốc mới
-            </a>
-        </div>
     <?php else: ?>
         <h2><i class="bi bi-search me-2"></i>Tra cứu thuốc</h2>
         <div class="text-muted">
@@ -29,14 +17,6 @@ $localhostWarning = isLocalhost() ? getLocalhostWarning() : null;
         </div>
     <?php endif; ?>
 </div>
-
-<?php if ($localhostWarning): ?>
-    <div class="alert alert-warning alert-dismissible fade show">
-        <i class="bi bi-exclamation-triangle me-2"></i>
-        <?php echo $localhostWarning; ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-<?php endif; ?>
 
 <?php if (isset($_SESSION['success'])): ?>
     <div class="alert alert-success alert-dismissible fade show">
@@ -95,14 +75,13 @@ $localhostWarning = isLocalhost() ? getLocalhostWarning() : null;
                         <th>Đơn vị</th>
                         <th>Giá bán</th>
                         <th>Tồn kho</th>
-                        <th>QR Code</th>
                         <th>Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($medicines)): ?>
                         <tr>
-                            <td colspan="8" class="text-center text-muted">
+                            <td colspan="7" class="text-center text-muted">
                                 <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                                 Chưa có thuốc nào
                             </td>
@@ -138,57 +117,8 @@ $localhostWarning = isLocalhost() ? getLocalhostWarning() : null;
                                         <?php echo $inventory; ?> <?php echo htmlspecialchars($medicine['unit_name'] ?? ''); ?>
                                     </span>
                                 </td>
-                                <td class="text-center">
-                                    <?php if (!empty($medicine['qr_code'])): ?>
-                                        <?php 
-                                        $qrImagePath = 'assets/qrcodes/' . $medicine['qr_code'] . '.png';
-                                        $qrImageExists = file_exists($qrImagePath);
-                                        ?>
-                                        
-                                        <?php if (!$qrImageExists): ?>
-                                            <!-- QR code value exists but image file is missing -->
-                                            <div class="text-center">
-                                                <i class="bi bi-exclamation-triangle text-warning" style="font-size: 1.2rem;" 
-                                                   title="Hình ảnh QR code chưa được tạo"></i>
-                                                <br><small class="text-muted">Chưa tạo</small>
-                                            </div>
-                                        <?php elseif ($qrCodeEnabled): ?>
-                                            <div class="d-flex align-items-center justify-content-center">
-                                                <small class="text-muted me-2"><?php echo htmlspecialchars($medicine['qr_code']); ?></small>
-                                                <div class="btn-group" role="group">
-                                                    <button class="btn btn-sm btn-outline-info" 
-                                                            onclick="viewMedicineInfo('<?php echo htmlspecialchars($medicine['qr_code']); ?>')"
-                                                            title="Xem thông tin thuốc">
-                                                        <i class="bi bi-info-circle"></i>
-                                                    </button>
-                                                    <button class="btn btn-sm btn-outline-primary" 
-                                                            onclick="testQRCode('<?php echo htmlspecialchars($medicine['qr_code']); ?>')"
-                                                            title="Test QR Code">
-                                                        <i class="bi bi-qr-code"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        <?php else: ?>
-                                            <div class="text-center">
-                                                <i class="bi bi-qr-code text-warning" style="font-size: 1.5rem;" 
-                                                   title="QR code chỉ hoạt động khi không dùng localhost"></i>
-                                                <br><small class="text-muted">Localhost</small>
-                                            </div>
-                                        <?php endif; ?>
-                                    <?php else: ?>
-                                        <span class="text-muted">Chưa có QR</span>
-                                    <?php endif; ?>
-                                </td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
-                                        <?php if (!empty($medicine['qr_code']) && $qrCodeEnabled): ?>
-                                            <a href="public_medicine_info.php?qr=<?php echo urlencode($medicine['qr_code']); ?>" 
-                                               class="btn btn-outline-success" 
-                                               title="Xem thông tin QR"
-                                               target="_blank">
-                                                <i class="bi bi-qr-code-scan"></i>
-                                            </a>
-                                        <?php endif; ?>
                                         <button class="btn btn-success add-to-cart" 
                                                 data-id="<?php echo $medicine['medicine_id']; ?>"
                                                 data-name="<?php echo htmlspecialchars($medicine['medicine_name']); ?>"

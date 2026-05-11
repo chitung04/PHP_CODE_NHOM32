@@ -25,6 +25,7 @@ function requirePharmacyId() {
         // Thử lấy từ database nếu user đã đăng nhập
         if (isset($_SESSION['user_id'])) {
             try {
+                require_once 'config/database.php';
                 require_once 'models/Database.php';
                 $db = Database::getInstance();
                 $stmt = $db->query("SELECT pharmacy_id FROM users WHERE user_id = ?", [$_SESSION['user_id']]);
@@ -76,6 +77,7 @@ function getCurrentPharmacy() {
     }
     
     try {
+        require_once 'config/database.php';
         require_once 'models/Database.php';
         $db = Database::getInstance();
         $stmt = $db->query("SELECT * FROM pharmacies WHERE pharmacy_id = ?", [$pharmacyId]);
@@ -95,6 +97,7 @@ function checkUserBelongsToPharmacy($userId) {
     }
     
     try {
+        require_once 'config/database.php';
         require_once 'models/Database.php';
         $db = Database::getInstance();
         $stmt = $db->query("SELECT COUNT(*) as count FROM users WHERE user_id = ? AND pharmacy_id = ?", [$userId, $pharmacyId]);

@@ -8,7 +8,7 @@
                 <i class="bi bi-credit-card me-2"></i>Thanh toán
             </a>
         <?php endif; ?>
-        <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+        <button type="button" class="btn btn-danger btn-lg" data-bs-toggle="modal" data-bs-target="#createOrderModal">
             <i class="bi bi-file-earmark-plus me-2"></i>Tạo đơn hàng
         </button>
     </div>

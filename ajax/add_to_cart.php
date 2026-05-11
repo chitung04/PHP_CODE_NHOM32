@@ -1,15 +1,21 @@
 <?php
+// Tắt display errors để không làm hỏng JSON
+ini_set('display_errors', '0');
+error_reporting(0);
+
 session_start();
 
 // Đường dẫn tuyệt đối
 $basePath = dirname(__DIR__);
 require_once $basePath . '/config/config.php';
-require_once $basePath . '/config/database.php';
+require_once $basePath . '/config/database.php'; // Load DB constants
+require_once $basePath . '/models/Database.php';
 require_once $basePath . '/helpers/secure_session.php';
 require_once $basePath . '/models/Medicine.php';
 require_once $basePath . '/models/Batch.php';
 require_once $basePath . '/models/Invoice.php';
-require_once $basePath . '/models/Database.php';
+
+header('Content-Type: application/json');
 
 // Chỉ chấp nhận POST request
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

@@ -219,6 +219,7 @@ function deleteQRCode($filename) {
  * Tạo lại QR code cho tất cả lô thuốc
  */
 function regenerateAllQRCodes() {
+    require_once 'config/database.php';
     require_once 'models/Database.php';
     
     $db = Database::getInstance();

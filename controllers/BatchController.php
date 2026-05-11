@@ -207,6 +207,7 @@ class BatchController {
                 }
                 
                 // Kiểm tra batch_number đã tồn tại chưa
+                require_once 'config/database.php';
                 require_once 'models/Database.php';
                 $db = Database::getInstance();
                 $stmt = $db->query("SELECT COUNT(*) as count FROM batches WHERE batch_number = ?", [$batchNumber]);
@@ -330,6 +331,7 @@ class BatchController {
             }
             
             // Thực thi SQL
+            require_once 'config/database.php';
             require_once 'models/Database.php';
             $db = Database::getInstance();
             $conn = $db->getConnection();

@@ -23,10 +23,11 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_only_cookies', 1);
     ini_set('session.cookie_secure', 0); // Set to 1 if using HTTPS
     ini_set('session.cookie_samesite', 'Strict');
+    session_start(); // BẮT ĐẦU SESSION
 }
 
 // Session timeout
-define('SESSION_TIMEOUT', env('SESSION_TIMEOUT', 1800));
+define('SESSION_TIMEOUT', env('SESSION_TIMEOUT', 7200));
 
 // Đường dẫn gốc
 define('BASE_PATH', dirname(__DIR__));

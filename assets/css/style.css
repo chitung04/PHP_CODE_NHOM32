@@ -4,6 +4,21 @@ body {
     background-color: #f8f9fa;
 }
 
+/* Làm đậm các tiêu đề */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 700 !important;
+    text-shadow: 0 1px 3px rgba(255, 255, 255, 0.8);
+}
+
+h1.h2 {
+    font-weight: 700 !important;
+}
+
+.card-header h5,
+.card-header h6 {
+    font-weight: 700 !important;
+}
+
 /* Navbar */
 .navbar {
     background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
@@ -23,33 +38,41 @@ body {
     padding: 0;
     box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
     overflow-y: auto;
-    background-color: #f8f9fa !important; /* Đảm bảo có background */
+    background: rgba(248, 249, 250, 0.3) !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
 }
 
 .sidebar .nav-link {
-    font-weight: 500;
+    font-weight: 600;
     color: #333;
     padding: 0.75rem 1rem;
     border-left: 3px solid transparent;
     transition: all 0.3s;
-    background-color: white;
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     margin: 2px 8px;
     border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 .sidebar .nav-link:hover {
     color: #1f2937;
-    background-color: #f8fafc;
+    background: rgba(248, 250, 252, 0.4);
     border-left-color: #3b82f6;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    font-weight: 700;
 }
 
 .sidebar .nav-link.active {
     color: white;
-    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.9) 0%, rgba(37, 99, 235, 0.9) 100%);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
     border-left-color: #1e40af;
     box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .sidebar .nav-link i {
@@ -117,25 +140,39 @@ body {
 
 /* Cards */
 .card {
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.5);
     border-radius: 10px;
     box-shadow: 0 2px 10px rgba(0,0,0,0.08);
     margin-bottom: 1.5rem;
     transition: transform 0.2s;
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(5px);
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
 }
 
 .card:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    background: rgba(255, 255, 255, 0.35);
 }
 
 .card-header {
-    background-color: #fff;
-    border-bottom: 2px solid #f0f0f0;
+    background: rgba(255, 255, 255, 0.15) !important;
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
     font-weight: 600;
     padding: 1rem 1.25rem;
+}
+
+.card-header h5,
+.card-header h6 {
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(255, 255, 255, 0.9);
+}
+
+.card-body {
+    background: transparent;
 }
 
 /* Buttons */
@@ -158,25 +195,35 @@ body {
 
 /* Tables */
 .table {
-    background-color: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(3px);
+    background-color: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .table thead th {
-    background-color: #f8f9fa;
-    border-bottom: 2px solid #dee2e6;
+    background: rgba(248, 249, 250, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 2px solid rgba(222, 226, 230, 0.5);
     font-weight: 600;
     text-transform: uppercase;
     font-size: 0.85rem;
     letter-spacing: 0.5px;
+    text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9);
 }
 
 .table tbody tr {
     transition: background-color 0.2s;
+    background: rgba(255, 255, 255, 0.1);
 }
 
 .table tbody tr:hover {
-    background-color: #f8f9fa;
+    background: rgba(248, 249, 250, 0.4);
+}
+
+.table tbody td {
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+    font-weight: 500;
 }
 
 /* Badges */
@@ -189,19 +236,51 @@ body {
 /* Forms */
 .form-control, .form-select {
     border-radius: 8px;
-    border: 1px solid #dee2e6;
+    border: 1px solid rgba(222, 226, 230, 0.5);
     padding: 0.6rem 1rem;
+    background: rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .form-control:focus, .form-select:focus {
     border-color: #1e3a8a;
     box-shadow: 0 0 0 0.2rem rgba(30, 58, 138, 0.25);
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.form-label {
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
 }
 
 /* Alerts */
 .alert {
     border-radius: 10px;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+}
+
+.alert-success {
+    background: rgba(212, 237, 218, 0.4);
+    border-color: rgba(198, 230, 205, 0.5);
+}
+
+.alert-danger {
+    background: rgba(248, 215, 218, 0.4);
+    border-color: rgba(245, 198, 203, 0.5);
+}
+
+.alert-warning {
+    background: rgba(255, 243, 205, 0.4);
+    border-color: rgba(255, 238, 186, 0.5);
+}
+
+.alert-info {
+    background: rgba(209, 236, 241, 0.4);
+    border-color: rgba(190, 229, 235, 0.5);
 }
 
 /* Stats cards */

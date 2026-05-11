@@ -50,14 +50,13 @@
                         <th>Tổng tiền</th>
                         <th>Giảm giá</th>
                         <th>Thành tiền</th>
-                        <th>QR Code</th>
                         <th>Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($invoices)): ?>
                         <tr>
-                            <td colspan="9" class="text-center text-muted">
+                            <td colspan="8" class="text-center text-muted">
                                 <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                                 Chưa có đơn hàng nào
                             </td>
@@ -77,20 +76,6 @@
                                     <strong class="text-success">
                                         <?php echo number_format($invoice['final_amount'], 0, ',', '.'); ?>đ
                                     </strong>
-                                </td>
-                                <td>
-                                    <?php if (!empty($invoice['qr_code'])): ?>
-                                        <div class="d-flex align-items-center">
-                                            <small class="text-muted me-2"><?php echo htmlspecialchars($invoice['qr_code']); ?></small>
-                                            <button class="btn btn-sm btn-outline-info" 
-                                                    onclick="viewInvoiceInfo('<?php echo $invoice['invoice_id']; ?>', '<?php echo htmlspecialchars($invoice['qr_code']); ?>')"
-                                                    title="Xem thông tin đơn hàng">
-                                                <i class="bi bi-info-circle"></i>
-                                            </button>
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-muted">Chưa có QR</span>
-                                    <?php endif; ?>
                                 </td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
