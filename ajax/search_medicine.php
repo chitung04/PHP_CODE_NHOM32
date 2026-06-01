@@ -1,12 +1,32 @@
 <?php
+// Tắt hiển thị lỗi ra output (để tránh làm hỏng JSON)
+ini_set('display_errors', 0);
+error_reporting(0);
+
+// Bắt đầu output buffering
+ob_start();
+
 session_start();
 
 // Đường dẫn tuyệt đối
 $basePath = dirname(__DIR__);
-require_once $basePath . '/config/config.php';
-require_once $basePath . '/config/database.php';
-require_once $basePath . '/helpers/secure_session.php';
-require_once $basePath . '/models/Medicine.php';
+
+try {
+    require_once $basePath . '/config/config.php';
+    require_once $basePath . '/config/database.php';
+    require_once $basePath . '/helpers/secure_session.php';
+    require_once $basePath . '/models/Medicine.php';
+} catch (Exception $e) {
+    // Xóa buffer và gửi JSON error
+    ob_end_clean();
+    header('Content-Type: application/json');
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Error loading dependencies']);
+    exit;
+}
+
+// Xóa mọi output không mong muốn
+ob_end_clean();
 
 // Set content type to JSON
 header('Content-Type: application/json');

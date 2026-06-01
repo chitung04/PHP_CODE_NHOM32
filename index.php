@@ -137,6 +137,9 @@ switch ($page) {
             case 'newOrder':
                 $controller->newOrder();
                 break;
+            case 'switchOrder':
+                $controller->switchOrder();
+                break;
             default:
                 $controller->index();
                 break;
@@ -211,6 +214,39 @@ switch ($page) {
                 $controller->update();
                 break;
             case 'delete':
+                $controller->delete();
+                break;
+            default:
+                $controller->index();
+                break;
+        }
+        break;
+        
+    case 'customers':
+        requireLogin();
+        require_once 'controllers/CustomerController.php';
+        $controller = new CustomerController();
+        
+        switch ($action) {
+            case 'create':
+                $controller->create();
+                break;
+            case 'store':
+                $controller->store();
+                break;
+            case 'view':
+                $controller->view();
+                break;
+            case 'edit':
+                requireManager();
+                $controller->edit();
+                break;
+            case 'update':
+                requireManager();
+                $controller->update();
+                break;
+            case 'delete':
+                requireManager();
                 $controller->delete();
                 break;
             default:

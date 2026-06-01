@@ -1,5 +1,5 @@
 RewriteEngine On
-RewriteBase /CNM_NHOM32/
+RewriteBase /CNM_NHOM28/
 
 # Chuyển hướng tất cả requests đến index.php (trừ files tĩnh)
 RewriteCond %{REQUEST_FILENAME} !-f

@@ -53,6 +53,7 @@ class MedicineController {
         try {
             $data = [
                 'medicine_name' => trim($_POST['medicine_name'] ?? ''),
+                'barcode' => trim($_POST['barcode'] ?? ''),
                 'category_id' => $_POST['category_id'] ?? null,
                 'unit_id' => $_POST['unit_id'] ?? null,
                 'price' => $_POST['price'] ?? 0,
@@ -115,6 +116,7 @@ class MedicineController {
             
             $data = [
                 'medicine_name' => trim($_POST['medicine_name'] ?? ''),
+                'barcode' => trim($_POST['barcode'] ?? ''),
                 'category_id' => $_POST['category_id'] ?? null,
                 'unit_id' => $_POST['unit_id'] ?? null,
                 'price' => $_POST['price'] ?? 0,

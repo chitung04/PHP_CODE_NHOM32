@@ -8,8 +8,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
     <style>
         body {
-            background: linear-gradient(135deg, rgba(30, 58, 138, 0.3) 0%, rgba(59, 130, 246, 0.3) 100%), 
-                        url('assets/images/bìa.png') center/cover no-repeat fixed;
+            background: url('assets/images/bìa.png') center/cover no-repeat fixed;
             background-size: cover;
             min-height: 100vh;
             display: flex;
@@ -22,15 +21,17 @@
             padding: 20px;
         }
         .login-card {
-            background: rgba(255, 255, 255, 0.02);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
             border-radius: 20px;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
             overflow: hidden;
         }
         .login-header {
-            background: linear-gradient(135deg, rgba(30, 58, 138, 0.3) 0%, rgba(59, 130, 246, 0.3) 100%);
+            background: linear-gradient(135deg, rgba(74, 144, 226, 0.85) 0%, rgba(91, 163, 245, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             color: white;
             padding: 30px 25px;
             text-align: center;
@@ -50,65 +51,53 @@
         }
         .login-body {
             padding: 30px;
-            background: rgba(255, 255, 255, 0.02);
+            background: rgba(255, 255, 255, 0.75);
             backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
         }
         .form-control:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+            border-color: #4A90E2;
+            box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.25);
             background-color: #fff;
         }
         .form-control {
-            background-color: rgba(255, 255, 255, 0.9);
-            border: 1px solid rgba(0, 0, 0, 0.2);
+            background-color: #fff;
+            border: 1px solid #dee2e6;
+            padding: 12px;
         }
         .btn-login {
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            background: linear-gradient(135deg, #4A90E2 0%, #5BA3F5 100%);
             border: none;
             padding: 12px;
             font-weight: 600;
-            transition: transform 0.2s;
+            transition: all 0.3s;
         }
         .btn-login:hover {
             transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.4);
         }
         .btn-outline-secondary {
-            border: 1px solid rgba(0, 0, 0, 0.2);
+            border: 1px solid #dee2e6;
             color: #666;
-            background: rgba(255, 255, 255, 0.9);
+            background: white;
             transition: all 0.3s ease;
             font-weight: 500;
-            border-left: none;
         }
         .btn-outline-secondary:hover {
-            background: rgba(255, 255, 255, 1);
-            border-color: rgba(0, 0, 0, 0.3);
-            color: #3b82f6;
+            background: #f8f9fa;
+            border-color: #4A90E2;
+            color: #4A90E2;
         }
         .input-group-text {
-            background-color: rgba(248, 249, 250, 0.9);
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
             border-right: none;
-            border: 1px solid rgba(0, 0, 0, 0.2);
-            border-top-right-radius: 0;
-            border-bottom-right-radius: 0;
         }
-        .form-control {
+        .input-group .form-control {
             border-left: none;
-            border-right: none;
-            background-color: rgba(255, 255, 255, 0.9);
-            border: 1px solid rgba(0, 0, 0, 0.2);
-            border-radius: 0;
         }
-        .btn-outline-secondary {
-            border: 1px solid rgba(0, 0, 0, 0.2);
-            color: #666;
-            background: rgba(255, 255, 255, 0.9);
-            transition: all 0.3s ease;
-            font-weight: 500;
+        .input-group .btn-outline-secondary {
             border-left: none;
-            border-top-left-radius: 0;
-            border-bottom-left-radius: 0;
         }
         .alert {
             border-radius: 10px;
@@ -133,6 +122,11 @@
                         <i class="bi bi-exclamation-triangle-fill me-2"></i>
                         <?php echo htmlspecialchars($error); ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    <div class="alert alert-warning">
+                        <strong>💡 Gợi ý:</strong><br>
+                        • Thử: <code>admin</code> / <code>123456</code><br>
+                        • Hoặc dùng: <a href="quick_login.php" class="alert-link">Đăng nhập nhanh</a>
                     </div>
                 <?php endif; ?>
                 

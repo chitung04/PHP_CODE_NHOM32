@@ -12,7 +12,7 @@ class Medicine {
      * Lấy tất cả thuốc (chỉ thuốc active) với QR code từ medicines và batches
      */
     public function getAll() {
-        require_once 'helpers/pharmacy.php';
+        require_once __DIR__ . '/../helpers/pharmacy.php';
         $pharmacyId = requirePharmacyId();
         
         $sql = "SELECT m.*, c.category_name, u.unit_name,
@@ -35,7 +35,7 @@ class Medicine {
      * Lấy thuốc theo ID
      */
     public function getById($id) {
-        require_once 'helpers/pharmacy.php';
+        require_once __DIR__ . '/../helpers/pharmacy.php';
         $pharmacyId = requirePharmacyId();
         
         $sql = "SELECT m.*, c.category_name, u.unit_name,
@@ -54,7 +54,7 @@ class Medicine {
      * Tìm kiếm thuốc theo tên hoặc mô tả
      */
     public function search($keyword) {
-        require_once 'helpers/pharmacy.php';
+        require_once __DIR__ . '/../helpers/pharmacy.php';
         $pharmacyId = requirePharmacyId();
         
         $sql = "SELECT m.*, c.category_name, u.unit_name 
@@ -72,7 +72,7 @@ class Medicine {
      * Tìm kiếm gợi ý (cho AJAX autocomplete) với QR code
      */
     public function searchSuggestions($keyword, $limit = 10) {
-        require_once 'helpers/pharmacy.php';
+        require_once __DIR__ . '/../helpers/pharmacy.php';
         $pharmacyId = requirePharmacyId();
         
         $sql = "SELECT m.medicine_id, m.medicine_name, m.price, c.category_name,
@@ -106,12 +106,13 @@ class Medicine {
         // Tạo QR code unique
         $qrCode = 'MED_' . time() . '_' . rand(1000, 9999);
         
-        $sql = "INSERT INTO medicines (medicine_name, category_id, unit_id, price, description, qr_code, pharmacy_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO medicines (medicine_name, barcode, category_id, unit_id, price, description, qr_code, pharmacy_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         
         try {
             $result = $this->db->execute($sql, [
                 $data['medicine_name'],
+                $data['barcode'] ?? null,
                 $data['category_id'] ?? null,
                 $data['unit_id'] ?? null,
                 $data['price'],
@@ -205,11 +206,12 @@ class Medicine {
         }
         
         $sql = "UPDATE medicines 
-                SET medicine_name = ?, category_id = ?, unit_id = ?, price = ?, description = ?
+                SET medicine_name = ?, barcode = ?, category_id = ?, unit_id = ?, price = ?, description = ?
                 WHERE medicine_id = ?";
         
         return $this->db->execute($sql, [
             $data['medicine_name'],
+            $data['barcode'] ?? null,
             $data['category_id'] ?? null,
             $data['unit_id'] ?? null,
             $data['price'],

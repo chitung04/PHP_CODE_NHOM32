@@ -24,11 +24,16 @@ class SalesController {
      * Trang bán hàng
      */
     public function index() {
+        error_log("=== SALES INDEX DEBUG ===");
+        error_log("Session current_invoice_id: " . ($_SESSION['current_invoice_id'] ?? 'NULL'));
+        error_log("User ID: " . $_SESSION['user_id']);
+        
         $medicines = $this->medicineModel->getAll();
         $categories = $this->categoryModel->getAll();
         
         // Lấy tất cả đơn hàng chưa thanh toán của user hiện tại
         $pendingInvoices = $this->invoiceModel->getPendingByUser($_SESSION['user_id']);
+        error_log("Pending invoices count: " . count($pendingInvoices));
         
         // Lấy đơn hàng hiện tại từ session
         $currentInvoiceId = $_SESSION['current_invoice_id'] ?? null;
@@ -37,11 +42,34 @@ class SalesController {
         
         // Nếu có đơn hàng hiện tại, kiểm tra xem nó có tồn tại không
         if ($currentInvoiceId) {
+            error_log("Loading current invoice: " . $currentInvoiceId);
             $currentInvoice = $this->invoiceModel->getById($currentInvoiceId);
-            if ($currentInvoice && $currentInvoice['payment_method'] === null) {
-                // Đơn hàng tồn tại và chưa thanh toán
-                $invoiceDetails = $this->invoiceModel->getDetails($currentInvoiceId);
+            
+            if ($currentInvoice) {
+                error_log("Current invoice found: " . $currentInvoice['invoice_number']);
+                error_log("Payment method: " . ($currentInvoice['payment_method'] ?? 'NULL'));
+                
+                if ($currentInvoice['payment_method'] === null) {
+                    // Đơn hàng tồn tại và chưa thanh toán
+                    $invoiceDetails = $this->invoiceModel->getDetails($currentInvoiceId);
+                    error_log("Invoice details count: " . count($invoiceDetails));
+                } else {
+                    error_log("Invoice already paid, clearing session");
+                    // Đơn hàng không tồn tại hoặc đã thanh toán, chọn đơn chưa thanh toán đầu tiên
+                    unset($_SESSION['current_invoice_id']);
+                    $currentInvoiceId = null;
+                    $currentInvoice = null;
+                    
+                    if (!empty($pendingInvoices)) {
+                        $currentInvoice = $pendingInvoices[0];
+                        $currentInvoiceId = $currentInvoice['invoice_id'];
+                        $_SESSION['current_invoice_id'] = $currentInvoiceId;
+                        $invoiceDetails = $this->invoiceModel->getDetails($currentInvoiceId);
+                        error_log("Auto-selected first pending invoice: " . $currentInvoiceId);
+                    }
+                }
             } else {
+                error_log("Current invoice not found in database");
                 // Đơn hàng không tồn tại hoặc đã thanh toán, chọn đơn chưa thanh toán đầu tiên
                 unset($_SESSION['current_invoice_id']);
                 $currentInvoiceId = null;
@@ -52,15 +80,24 @@ class SalesController {
                     $currentInvoiceId = $currentInvoice['invoice_id'];
                     $_SESSION['current_invoice_id'] = $currentInvoiceId;
                     $invoiceDetails = $this->invoiceModel->getDetails($currentInvoiceId);
+                    error_log("Auto-selected first pending invoice: " . $currentInvoiceId);
                 }
             }
         } else if (!empty($pendingInvoices)) {
+            error_log("No current invoice in session, auto-selecting first pending");
             // Không có đơn hàng hiện tại, chọn đơn chưa thanh toán đầu tiên
             $currentInvoice = $pendingInvoices[0];
             $currentInvoiceId = $currentInvoice['invoice_id'];
             $_SESSION['current_invoice_id'] = $currentInvoiceId;
             $invoiceDetails = $this->invoiceModel->getDetails($currentInvoiceId);
+            error_log("Auto-selected first pending invoice: " . $currentInvoiceId);
+        } else {
+            error_log("No pending invoices found");
         }
+        
+        error_log("Final current_invoice_id: " . ($currentInvoiceId ?? 'NULL'));
+        error_log("Final invoice details count: " . count($invoiceDetails));
+        error_log("=== END SALES INDEX DEBUG ===");
         
         $pageTitle = "Bán hàng";
         require_once 'views/sales/index.php';
@@ -494,24 +531,55 @@ class SalesController {
     public function switchOrder() {
         $invoiceId = $_GET['invoice_id'] ?? 0;
         
+        error_log("=== SWITCH ORDER DEBUG ===");
+        error_log("Invoice ID from GET: " . $invoiceId);
+        error_log("Current user ID: " . $_SESSION['user_id']);
+        error_log("Previous invoice ID in session: " . ($_SESSION['current_invoice_id'] ?? 'NULL'));
+        
         // Kiểm tra đơn hàng có tồn tại và thuộc về user hiện tại không
         $invoice = $this->invoiceModel->getById($invoiceId);
-        if (!$invoice || $invoice['user_id'] != $_SESSION['user_id'] || $invoice['payment_method'] !== null) {
-            $_SESSION['error'] = "Không tìm thấy đơn hàng hoặc đơn hàng đã được thanh toán";
+        
+        if (!$invoice) {
+            error_log("ERROR: Invoice not found");
+            $_SESSION['error'] = "Không tìm thấy đơn hàng";
             header('Location: index.php?page=sales');
             exit;
         }
         
+        error_log("Invoice found: " . print_r($invoice, true));
+        
+        if ($invoice['user_id'] != $_SESSION['user_id']) {
+            error_log("ERROR: Invoice belongs to different user");
+            $_SESSION['error'] = "Đơn hàng không thuộc về bạn";
+            header('Location: index.php?page=sales');
+            exit;
+        }
+        
+        if ($invoice['payment_method'] !== null) {
+            error_log("ERROR: Invoice already paid");
+            $_SESSION['error'] = "Đơn hàng đã được thanh toán";
+            header('Location: index.php?page=sales');
+            exit;
+        }
+        
+        // Lưu invoice ID cũ để ghi log
+        $previousInvoiceId = $_SESSION['current_invoice_id'] ?? null;
+        
         // Cập nhật session
         $_SESSION['current_invoice_id'] = $invoiceId;
+        
+        error_log("Session updated: current_invoice_id = " . $_SESSION['current_invoice_id']);
         
         // GHI LOG CHUYỂN ĐỔI ĐƠN HÀNG
         auditLog('SWITCH_ORDER', 'invoices', $invoiceId, null, [
             'invoice_number' => $invoice['invoice_number'],
-            'previous_invoice' => $_SESSION['current_invoice_id'] ?? null
+            'previous_invoice' => $previousInvoiceId
         ]);
         
         $_SESSION['success'] = "Đã chuyển sang đơn hàng #" . $invoice['invoice_number'];
+        
+        error_log("Redirecting to sales page...");
+        error_log("=== END SWITCH ORDER DEBUG ===");
         
         header('Location: index.php?page=sales');
         exit;

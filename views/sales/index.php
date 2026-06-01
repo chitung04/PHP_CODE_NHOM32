@@ -8,6 +8,15 @@
                 <i class="bi bi-credit-card me-2"></i>Thanh toán
             </a>
         <?php endif; ?>
+        
+        <!-- Nút Giỏ hàng -->
+        <button type="button" class="btn btn-success btn-lg me-2" data-bs-toggle="modal" data-bs-target="#cartModal">
+            <i class="bi bi-cart3 me-2"></i>Giỏ hàng
+            <?php if (!empty($pendingInvoices)): ?>
+                <span class="badge bg-warning text-dark ms-1"><?php echo count($pendingInvoices); ?></span>
+            <?php endif; ?>
+        </button>
+        
         <button type="button" class="btn btn-danger btn-lg" data-bs-toggle="modal" data-bs-target="#createOrderModal">
             <i class="bi bi-file-earmark-plus me-2"></i>Tạo đơn hàng
         </button>
@@ -18,9 +27,10 @@
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card border-info">
-            <div class="card-header bg-info text-white">
-                <h6 class="mb-0">
-                    <i class="bi bi-list-ul me-2"></i>Các đơn hàng chưa thanh toán (<?php echo count($pendingInvoices); ?> đơn)
+            <div class="card-header bg-light border-info" style="border-width: 2px;">
+                <h6 class="mb-0 text-dark">
+                    <i class="bi bi-list-ul me-2 text-info"></i>Các đơn hàng chưa thanh toán (<?php echo count($pendingInvoices); ?> đơn)
+                    <small class="ms-2 text-muted">- Click vào đơn để xem chi tiết bên dưới</small>
                 </h6>
             </div>
             <div class="card-body">
@@ -29,20 +39,37 @@
                         <div class="col-md-4 mb-2">
                             <?php 
                             $isActive = ($invoice['invoice_id'] == $currentInvoiceId);
-                            $btnClass = $isActive ? 'btn-primary' : 'btn-outline-primary';
+                            $btnClass = $isActive ? 'btn-success' : 'btn-outline-primary';
+                            $textClass = $isActive ? 'text-white' : 'text-dark';
                             ?>
                             <a href="index.php?page=sales&action=switchOrder&invoice_id=<?php echo $invoice['invoice_id']; ?>" 
-                               class="btn <?php echo $btnClass; ?> w-100 text-start">
+                               class="btn <?php echo $btnClass; ?> w-100 text-start position-relative order-card-link"
+                               data-invoice-id="<?php echo $invoice['invoice_id']; ?>">
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <strong><?php echo htmlspecialchars($invoice['invoice_number']); ?></strong>
+                                    <div class="flex-grow-1">
+                                        <strong class="<?php echo $textClass; ?>"><?php echo htmlspecialchars($invoice['invoice_number']); ?></strong>
                                         <?php if ($isActive): ?>
-                                            <span class="badge bg-success ms-1">Hiện tại</span>
+                                            <span class="badge bg-warning text-dark ms-1">
+                                                <i class="bi bi-check-circle me-1"></i>Đang xem
+                                            </span>
                                         <?php endif; ?>
-                                        <br><small><?php echo $invoice['created_at'] ? date('d/m/Y H:i', strtotime($invoice['created_at'])) : '-'; ?></small>
+                                        <br>
+                                        <?php if (!empty($invoice['customer_name'])): ?>
+                                            <small class="<?php echo $textClass; ?>">
+                                                <i class="bi bi-person-circle me-1"></i><?php echo htmlspecialchars($invoice['customer_name']); ?>
+                                                <?php if (!empty($invoice['customer_phone'])): ?>
+                                                    - <?php echo htmlspecialchars($invoice['customer_phone']); ?>
+                                                <?php endif; ?>
+                                            </small>
+                                            <br>
+                                        <?php endif; ?>
+                                        <small class="<?php echo $textClass; ?>"><?php echo $invoice['created_at'] ? date('d/m/Y H:i', strtotime($invoice['created_at'])) : '-'; ?></small>
                                     </div>
-                                    <div class="text-end">
-                                        <strong><?php echo number_format($invoice['final_amount'], 0, ',', '.'); ?>đ</strong>
+                                    <div class="text-end ms-2">
+                                        <strong class="<?php echo $textClass; ?>"><?php echo number_format($invoice['final_amount'], 0, ',', '.'); ?>đ</strong>
+                                        <br><small class="<?php echo $textClass; ?>">
+                                            <i class="bi bi-hand-index me-1"></i>Click để xem
+                                        </small>
                                     </div>
                                 </div>
                             </a>
@@ -69,17 +96,46 @@
     </div>
 <?php endif; ?>
 
+<?php 
+// Debug: Hiển thị thông tin để kiểm tra
+if (isset($_GET['debug'])) {
+    echo "<div class='alert alert-warning'>\n";
+    echo "<strong>DEBUG INFO:</strong><br>\n";
+    echo "Current Invoice ID: " . ($currentInvoiceId ?? 'NULL') . "<br>\n";
+    echo "Current Invoice Exists: " . ($currentInvoice ? 'YES' : 'NO') . "<br>\n";
+    if ($currentInvoice) {
+        echo "Current Invoice Number: " . htmlspecialchars($currentInvoice['invoice_number']) . "<br>\n";
+        echo "Current Invoice Payment Method: " . ($currentInvoice['payment_method'] ?? 'NULL (unpaid)') . "<br>\n";
+    }
+    echo "Invoice Details Count: " . count($invoiceDetails) . "<br>\n";
+    echo "Pending Invoices Count: " . count($pendingInvoices) . "<br>\n";
+    echo "Session current_invoice_id: " . ($_SESSION['current_invoice_id'] ?? 'NULL') . "<br>\n";
+    echo "</div>\n";
+}
+?>
+
 <?php if ($currentInvoiceId && $currentInvoice): ?>
-<div class="row mb-4">
+<div class="row mb-4" id="currentOrderSection">
     <div class="col-md-12">
         <div class="card border-primary">
-            <div class="card-header bg-primary text-white">
+            <div class="card-header bg-light border-primary" style="border-width: 3px;">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">
-                        <i class="bi bi-receipt me-2"></i>Đơn hàng hiện tại: <?php echo htmlspecialchars($currentInvoice['invoice_number']); ?>
-                    </h5>
                     <div>
-                        <a href="index.php?page=sales&action=checkout" class="btn btn-light btn-sm me-2">
+                        <h5 class="mb-0 text-primary">
+                            <i class="bi bi-receipt me-2"></i>Đơn hàng hiện tại: <?php echo htmlspecialchars($currentInvoice['invoice_number']); ?>
+                        </h5>
+                        <?php if (!empty($currentInvoice['customer_name'])): ?>
+                            <small class="text-dark">
+                                <i class="bi bi-person-circle me-1"></i>
+                                Khách hàng: <strong><?php echo htmlspecialchars($currentInvoice['customer_name']); ?></strong>
+                                <?php if (!empty($currentInvoice['customer_phone'])): ?>
+                                    - <?php echo htmlspecialchars($currentInvoice['customer_phone']); ?>
+                                <?php endif; ?>
+                            </small>
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <a href="index.php?page=sales&action=checkout" class="btn btn-primary btn-sm me-2">
                             <i class="bi bi-credit-card me-1"></i>Thanh toán
                         </a>
                         <a href="index.php?page=sales&action=newOrder" class="btn btn-warning btn-sm" 
@@ -175,26 +231,76 @@
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card">
-            <div class="card-header"><h5 class="mb-0">Danh sách thuốc</h5></div>
-            <div class="card-body">
-                <div class="input-group mb-3">
-                    <span class="input-group-text bg-white border-end-0">
-                        <i class="bi bi-search"></i>
-                    </span>
-                    <div class="position-relative flex-grow-1">
-                        <input type="text" class="form-control border-start-0 border-end-0" id="searchMedicine" 
-                               placeholder="Tìm thuốc theo tên, hoạt chất..." autocomplete="off">
-                        <!-- Suggestions dropdown -->
-                        <div id="searchSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
-                             style="top: 100%; z-index: 1000; display: none; max-height: 300px; overflow-y: auto;">
+            <div class="card-header">
+                <h5 class="mb-3">Danh sách thuốc</h5>
+                
+                <!-- Bộ lọc nâng cao -->
+                <div class="row g-2">
+                    <!-- Tìm kiếm -->
+                    <div class="col-md-4">
+                        <div class="position-relative">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input type="text" class="form-control border-start-0" id="searchMedicine" 
+                                       placeholder="Tìm thuốc theo tên, hoạt chất..." autocomplete="off">
+                            </div>
+                            <!-- Suggestions dropdown -->
+                            <div id="searchSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
+                                 style="top: 100%; z-index: 1000; display: none; max-height: 300px; overflow-y: auto;">
+                            </div>
                         </div>
                     </div>
-                    <button class="btn btn-primary" type="button" id="searchButton">
-                        <i class="bi bi-search me-1"></i>Tìm
-                    </button>
-                    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#categoryFilterModal">
-                        <i class="bi bi-funnel me-1"></i>Lọc
-                    </button>
+                    
+                    <!-- Lọc theo danh mục -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterCategorySales">
+                            <option value="">Tất cả danh mục</option>
+                            <?php foreach ($categories as $cat): ?>
+                                <option value="<?php echo $cat['category_id']; ?>">
+                                    <?php echo htmlspecialchars($cat['category_name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    
+                    <!-- Lọc theo tồn kho -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterStockSales">
+                            <option value="">Tất cả tồn kho</option>
+                            <option value="in_stock">Còn hàng (>0)</option>
+                            <option value="low_stock">Sắp hết (<10)</option>
+                            <option value="out_of_stock">Hết hàng (=0)</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Nút Lọc -->
+                    <div class="col-md-1">
+                        <button class="btn btn-primary w-100" id="applySalesFiltersBtn">
+                            <i class="bi bi-funnel me-1"></i>Lọc
+                        </button>
+                    </div>
+                    
+                    <!-- Nút reset -->
+                    <div class="col-md-1">
+                        <button class="btn btn-outline-secondary w-100" id="resetSalesFilters">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Đặt lại
+                        </button>
+                    </div>
+                    
+                    <!-- Nút quét mã -->
+                    <div class="col-md-1">
+                        <button class="btn btn-warning w-100" type="button" data-bs-toggle="modal" data-bs-target="#barcodeScannerModalZxing" title="Quét mã Barcode/QR Code">
+                            <i class="bi bi-upc-scan me-1"></i>Quét
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mb-2 text-muted small">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <span id="filterResultCount">Hiển thị tất cả thuốc</span>
                 </div>
                 <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
                     <table class="table table-hover">
@@ -209,7 +315,8 @@
                         <tbody id="medicineList">
                             <?php foreach ($medicines as $med): ?>
                                 <?php $inventory = $this->medicineModel->getTotalInventory($med['medicine_id']); ?>
-                                <tr data-category-id="<?php echo $med['category_id'] ?? ''; ?>">
+                                <tr data-category-id="<?php echo $med['category_id'] ?? ''; ?>" 
+                                    data-inventory="<?php echo $inventory ?? 0; ?>">
                                     <td>
                                         <a href="#" class="text-decoration-none medicine-detail-link" 
                                            data-medicine-id="<?php echo $med['medicine_id']; ?>"
@@ -260,6 +367,9 @@
                                      style="top: 100%; z-index: 1050; display: none; max-height: 300px; overflow-y: auto;">
                                 </div>
                             </div>
+                            <button class="btn btn-warning" type="button" data-bs-toggle="modal" data-bs-target="#barcodeScannerModalZxing" title="Quét mã Barcode/QR Code">
+                                <i class="bi bi-upc-scan me-1"></i>Quét mã
+                            </button>
                             <button class="btn btn-primary" type="button" id="modalSearchButton">
                                 <i class="bi bi-search me-1"></i>Tìm
                             </button>
@@ -323,24 +433,62 @@
                     
                     <!-- Giỏ hàng tạm -->
                     <div class="col-md-5">
-                        <h6 class="mb-3">Đơn hàng</h6>
-                        <div id="modalCart" style="max-height: 300px; overflow-y: auto; min-height: 200px; border: 1px solid #dee2e6; border-radius: 5px; padding: 10px;">
-                            <div class="text-center py-5 text-muted" id="emptyCartMessage">
-                                <i class="bi bi-cart3" style="font-size: 3rem;"></i>
-                                <p class="mt-3">Chưa có sản phẩm nào</p>
-                                <small>Chọn thuốc bên trái để thêm vào đơn</small>
+                        <!-- Thông tin khách hàng -->
+                        <div class="card mb-3 border-info">
+                            <div class="card-header bg-info text-white py-2">
+                                <h6 class="mb-0"><i class="bi bi-person-circle me-2"></i>Thông tin khách hàng</h6>
+                            </div>
+                            <div class="card-body p-2">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1 small">Tìm khách hàng (SĐT hoặc tên)</label>
+                                    <div class="position-relative">
+                                        <input type="text" class="form-control form-control-sm" id="customerSearch" 
+                                               placeholder="Nhập SĐT hoặc tên để tìm..." autocomplete="off">
+                                        <div id="customerSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
+                                             style="top: 100%; z-index: 1060; display: none; max-height: 200px; overflow-y: auto;">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-7">
+                                        <label class="form-label mb-1 small">Tên khách hàng <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control form-control-sm" id="customerName" 
+                                               placeholder="Nhập tên KH" maxlength="100">
+                                        <input type="hidden" id="customerId" value="">
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label mb-1 small">Số điện thoại <span class="text-danger">*</span></label>
+                                        <input type="tel" class="form-control form-control-sm" id="customerPhone" 
+                                               placeholder="0912345678" maxlength="11" pattern="[0-9]{10,11}">
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-info-circle"></i> 
+                                        Nhập tên + SĐT để thêm KH mới hoặc tìm KH có sẵn
+                                    </small>
+                                </div>
                             </div>
                         </div>
                         
-                        <hr>
+                        <h6 class="mb-2">Đơn hàng</h6>
+                        <div id="modalCart" style="max-height: 200px; overflow-y: auto; min-height: 150px; border: 1px solid #dee2e6; border-radius: 5px; padding: 10px;">
+                            <div class="text-center py-4 text-muted" id="emptyCartMessage">
+                                <i class="bi bi-cart3" style="font-size: 2.5rem;"></i>
+                                <p class="mt-2 mb-0">Chưa có sản phẩm</p>
+                                <small>Chọn thuốc bên trái</small>
+                            </div>
+                        </div>
                         
-                        <div class="mb-3">
+                        <hr class="my-2">
+                        
+                        <div class="mb-2">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span>Tạm tính:</span>
+                                <span class="small">Tạm tính:</span>
                                 <strong id="modalSubtotal">0đ</strong>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label mb-1">Giảm giá (VNĐ)</label>
+                                <label class="form-label mb-1 small">Giảm giá (VNĐ)</label>
                                 <input type="number" class="form-control form-control-sm" id="modalDiscount" 
                                        value="0" min="0" max="0">
                             </div>
@@ -359,6 +507,164 @@
                 <button type="button" class="btn btn-success" id="saveOrderBtn" disabled>
                     <i class="bi bi-check-circle me-2"></i>Lưu đơn hàng
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Giỏ hàng -->
+<div class="modal fade" id="cartModal" tabindex="-1" aria-labelledby="cartModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="cartModalLabel">
+                    <i class="bi bi-cart3 me-2"></i>Giỏ hàng
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <?php if ($currentInvoiceId && $currentInvoice): ?>
+                    <!-- Thông tin khách hàng -->
+                    <div class="card mb-3 border-info">
+                        <div class="card-header bg-info text-white py-2">
+                            <h6 class="mb-0"><i class="bi bi-person-circle me-2"></i>Thông tin khách hàng</h6>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="mb-2">
+                                <label class="form-label mb-1 small">Tìm khách hàng (SĐT hoặc tên)</label>
+                                <div class="position-relative">
+                                    <input type="text" class="form-control form-control-sm" id="cartCustomerSearch" 
+                                           placeholder="Nhập SĐT hoặc tên để tìm..." autocomplete="off"
+                                           value="<?php echo !empty($currentInvoice['customer_name']) ? htmlspecialchars($currentInvoice['customer_name']) . ' - ' . htmlspecialchars($currentInvoice['customer_phone']) : ''; ?>">
+                                    <div id="cartCustomerSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
+                                         style="top: 100%; z-index: 1060; display: none; max-height: 200px; overflow-y: auto;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-7">
+                                    <label class="form-label mb-1 small">Tên khách hàng <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control form-control-sm" id="cartCustomerName" 
+                                           placeholder="Nhập tên KH" maxlength="100"
+                                           value="<?php echo !empty($currentInvoice['customer_name']) ? htmlspecialchars($currentInvoice['customer_name']) : ''; ?>" readonly>
+                                    <input type="hidden" id="cartCustomerId" value="<?php echo $currentInvoice['customer_id'] ?? ''; ?>">
+                                </div>
+                                <div class="col-5">
+                                    <label class="form-label mb-1 small">Số điện thoại <span class="text-danger">*</span></label>
+                                    <input type="tel" class="form-control form-control-sm" id="cartCustomerPhone" 
+                                           placeholder="0912345678" maxlength="11" pattern="[0-9]{10,11}"
+                                           value="<?php echo !empty($currentInvoice['customer_phone']) ? htmlspecialchars($currentInvoice['customer_phone']) : ''; ?>" readonly>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle"></i> 
+                                    Thông tin khách hàng của đơn hàng hiện tại
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Đơn hàng -->
+                    <h6 class="mb-2"><i class="bi bi-bag-check me-2"></i>Đơn hàng</h6>
+                    
+                    <?php if (!empty($invoiceDetails)): ?>
+                        <div class="border rounded p-3 mb-3" style="max-height: 300px; overflow-y: auto;">
+                            <?php 
+                            $cartSubtotal = 0;
+                            foreach ($invoiceDetails as $detail): 
+                                $itemTotal = $detail['unit_price'] * $detail['quantity'];
+                                $cartSubtotal += $itemTotal;
+                            ?>
+                                <div class="d-flex justify-content-between align-items-start mb-3 pb-3 border-bottom">
+                                    <div class="flex-grow-1">
+                                        <strong><?php echo htmlspecialchars($detail['medicine_name']); ?></strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            <?php echo number_format($detail['unit_price'], 0, ',', '.'); ?>đ × <?php echo $detail['quantity']; ?>
+                                        </small>
+                                    </div>
+                                    <div class="text-end">
+                                        <strong class="text-success"><?php echo number_format($itemTotal, 0, ',', '.'); ?>đ</strong>
+                                        <br>
+                                        <div class="btn-group btn-group-sm mt-1">
+                                            <button class="btn btn-outline-primary btn-edit-cart-item" 
+                                                    data-detail-id="<?php echo $detail['detail_id'] ?? ''; ?>"
+                                                    data-medicine-name="<?php echo htmlspecialchars($detail['medicine_name']); ?>"
+                                                    data-quantity="<?php echo $detail['quantity']; ?>"
+                                                    title="Sửa số lượng">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger btn-remove-cart-item" 
+                                                    data-detail-id="<?php echo $detail['detail_id'] ?? ''; ?>"
+                                                    data-medicine-name="<?php echo htmlspecialchars($detail['medicine_name']); ?>"
+                                                    title="Xóa">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        
+                        <hr class="my-3">
+                        
+                        <!-- Tính tiền -->
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span>Tạm tính:</span>
+                                <strong><?php echo number_format($currentInvoice['total_amount'], 0, ',', '.'); ?>đ</strong>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1 small">Giảm giá (VNĐ)</label>
+                                <input type="number" class="form-control form-control-sm" id="cartDiscount" 
+                                       value="<?php echo $currentInvoice['discount'] ?? 0; ?>" 
+                                       min="0" 
+                                       max="<?php echo $currentInvoice['total_amount']; ?>">
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>Thành tiền:</strong>
+                                <h5 class="mb-0 text-success" id="cartTotalAmount">
+                                    <?php echo number_format($currentInvoice['final_amount'], 0, ',', '.'); ?>đ
+                                </h5>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="text-center py-5 border rounded">
+                            <i class="bi bi-cart3" style="font-size: 3rem; color: #ccc;"></i>
+                            <p class="mt-3 text-muted">Chưa có sản phẩm</p>
+                            <small class="text-muted">Chọn thuốc bên trái</small>
+                        </div>
+                    <?php endif; ?>
+                    
+                <?php else: ?>
+                    <!-- Không có đơn hàng -->
+                    <div class="text-center py-5">
+                        <i class="bi bi-cart-x" style="font-size: 5rem; color: #ccc;"></i>
+                        <h4 class="mt-3 text-muted">Giỏ hàng trống</h4>
+                        <p class="text-muted">Chưa có đơn hàng nào. Hãy tạo đơn hàng mới để bắt đầu.</p>
+                        <button type="button" class="btn btn-primary mt-3" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+                            <i class="bi bi-plus-circle me-2"></i>Tạo đơn hàng mới
+                        </button>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Hủy
+                </button>
+                <?php if ($currentInvoiceId && !empty($invoiceDetails)): ?>
+                    <button type="button" class="btn btn-warning" id="updateCartDiscountBtn">
+                        <i class="bi bi-arrow-clockwise me-2"></i>Cập nhật giảm giá
+                    </button>
+                    <a href="index.php?page=sales&action=checkout" class="btn btn-success">
+                        <i class="bi bi-credit-card me-2"></i>Thanh toán
+                    </a>
+                <?php else: ?>
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+                        <i class="bi bi-plus-circle me-2"></i>Tạo đơn mới
+                    </button>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -497,7 +803,7 @@ function loadMedicineDetail(medicineId) {
     
     console.log('Sending AJAX request for medicine ID:', medicineId);
     
-    fetch('ajax/get_medicine_detail_simple.php', {
+    fetch('ajax/get_medicine_detail.php', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -1313,6 +1619,9 @@ document.getElementById('searchMedicine').addEventListener('input', function() {
     console.log('Main search input changed to:', keyword);
     clearTimeout(searchTimeout);
     
+    // Apply filters immediately
+    applySalesFilters();
+    
     // Show suggestions if keyword is long enough
     if (keyword.length >= 2) {
         searchTimeout = setTimeout(() => showSuggestions(keyword, 'searchSuggestions'), 300);
@@ -1368,12 +1677,15 @@ document.addEventListener('click', function(e) {
 // Removed QR scanning functionality for web interface
 
 // Outside search - button click
-document.getElementById('searchButton').addEventListener('click', function() {
-    const keyword = document.getElementById('searchMedicine').value.trim();
-    console.log('Main search button clicked with:', keyword);
-    performOutsideSearch();
-    document.getElementById('searchSuggestions').style.display = 'none';
-});
+const salesSearchButton = document.getElementById('searchButton');
+if (salesSearchButton) {
+    salesSearchButton.addEventListener('click', function() {
+        const keyword = document.getElementById('searchMedicine').value.trim();
+        console.log('Main search button clicked with:', keyword);
+        performOutsideSearch();
+        document.getElementById('searchSuggestions').style.display = 'none';
+    });
+}
 
 // Outside search - Enter key
 document.getElementById('searchMedicine').addEventListener('keypress', function(e) {
@@ -1386,12 +1698,15 @@ document.getElementById('searchMedicine').addEventListener('keypress', function(
 });
 
 // Modal search - button click
-document.getElementById('modalSearchButton').addEventListener('click', function() {
-    const keyword = document.getElementById('modalSearchMedicine').value.trim();
-    console.log('Modal search button clicked with:', keyword);
-    performModalSearch();
-    document.getElementById('modalSearchSuggestions').style.display = 'none';
-});
+const modalSearchButton = document.getElementById('modalSearchButton');
+if (modalSearchButton) {
+    modalSearchButton.addEventListener('click', function() {
+        const keyword = document.getElementById('modalSearchMedicine').value.trim();
+        console.log('Modal search button clicked with:', keyword);
+        performModalSearch();
+        document.getElementById('modalSearchSuggestions').style.display = 'none';
+    });
+}
 
 // Modal search - Enter key
 document.getElementById('modalSearchMedicine').addEventListener('keypress', function(e) {
@@ -1408,6 +1723,108 @@ document.getElementById('modalDiscount').addEventListener('input', function() {
     updateModalCart();
 });
 
+// ===== BỘ LỌC NÂNG CAO CHO TRANG BÁN HÀNG =====
+const filterCategorySales = document.getElementById('filterCategorySales');
+const filterStockSales = document.getElementById('filterStockSales');
+const resetSalesFiltersBtn = document.getElementById('resetSalesFilters');
+const searchMedicineInput = document.getElementById('searchMedicine');
+
+// Hàm lọc bảng thuốc trong trang bán hàng - HỢP NHẤT tất cả bộ lọc
+function applySalesFilters() {
+    const searchKeyword = searchMedicineInput ? searchMedicineInput.value.toLowerCase().trim() : '';
+    const categoryValue = filterCategorySales ? filterCategorySales.value : '';
+    const stockValue = filterStockSales ? filterStockSales.value : '';
+    
+    console.log('🔍 Applying sales filters:', {searchKeyword, categoryValue, stockValue});
+    
+    const rows = document.querySelectorAll('#medicineList tr');
+    let visibleCount = 0;
+    
+    rows.forEach(row => {
+        let showRow = true;
+        
+        // Lọc theo tìm kiếm (tên thuốc, hoạt chất, danh mục)
+        if (searchKeyword && showRow) {
+            const text = row.textContent.toLowerCase();
+            if (!text.includes(searchKeyword)) {
+                showRow = false;
+            }
+        }
+        
+        // Lọc theo danh mục - dùng data attribute
+        if (categoryValue && showRow) {
+            const categoryId = row.getAttribute('data-category-id');
+            if (categoryId !== categoryValue) {
+                showRow = false;
+            }
+        }
+        
+        // Lọc theo tồn kho - dùng data attribute (chính xác hơn)
+        if (stockValue && showRow) {
+            const inventory = parseInt(row.getAttribute('data-inventory') || 0);
+            
+            if (stockValue === 'in_stock') {
+                // Còn hàng (>0)
+                if (inventory <= 0) {
+                    showRow = false;
+                }
+            } else if (stockValue === 'low_stock') {
+                // Sắp hết (<10)
+                if (inventory >= 10 || inventory <= 0) {
+                    showRow = false;
+                }
+            } else if (stockValue === 'out_of_stock') {
+                // Hết hàng (=0)
+                if (inventory !== 0) {
+                    showRow = false;
+                }
+            }
+        }
+        
+        // Hiển thị/ẩn row
+        row.style.display = showRow ? '' : 'none';
+        if (showRow) visibleCount++;
+    });
+    
+    // Cập nhật số lượng kết quả
+    const filterResultCount = document.getElementById('filterResultCount');
+    if (filterResultCount) {
+        const totalRows = rows.length;
+        if (searchKeyword || categoryValue || stockValue) {
+            filterResultCount.textContent = `Hiển thị ${visibleCount}/${totalRows} thuốc`;
+        } else {
+            filterResultCount.textContent = 'Hiển thị tất cả thuốc';
+        }
+    }
+    
+    console.log(`✅ Sales filters result: ${visibleCount}/${rows.length} rows visible`);
+}
+
+// Gắn sự kiện cho nút LỌC (chỉ khi ấn nút thì lọc)
+const applySalesFiltersBtn = document.getElementById('applySalesFiltersBtn');
+if (applySalesFiltersBtn) {
+    applySalesFiltersBtn.addEventListener('click', function() {
+        console.log('🔘 Sales filter button clicked');
+        applySalesFilters();
+    });
+}
+
+// Nút reset bộ lọc
+if (resetSalesFiltersBtn) {
+    resetSalesFiltersBtn.addEventListener('click', function() {
+        console.log('🔄 Reset sales filters');
+        if (searchMedicineInput) searchMedicineInput.value = '';
+        if (filterCategorySales) filterCategorySales.value = '';
+        if (filterStockSales) filterStockSales.value = '';
+        applySalesFilters();
+        const suggestions = document.getElementById('searchSuggestions');
+        if (suggestions) suggestions.style.display = 'none';
+        console.log('✅ Sales filters reset');
+    });
+}
+
+console.log('🎯 Bộ lọc nâng cao trang bán hàng - Nhấn nút LỌC để áp dụng!');
+
 // Save order button
 document.getElementById('saveOrderBtn').addEventListener('click', function() {
     console.log('Save button clicked');
@@ -1418,6 +1835,26 @@ document.getElementById('saveOrderBtn').addEventListener('click', function() {
         return;
     }
     
+    // Lấy thông tin khách hàng
+    const customerName = document.getElementById('customerName').value.trim();
+    const customerPhone = document.getElementById('customerPhone').value.trim();
+    const customerId = document.getElementById('customerId').value;
+    
+    // Validate thông tin khách hàng
+    if (!customerName || !customerPhone) {
+        alert('Vui lòng nhập tên và số điện thoại khách hàng');
+        document.getElementById('customerName').focus();
+        return;
+    }
+    
+    // Validate số điện thoại
+    const phonePattern = /^[0-9]{10,11}$/;
+    if (!phonePattern.test(customerPhone)) {
+        alert('Số điện thoại không hợp lệ (phải là 10-11 chữ số)');
+        document.getElementById('customerPhone').focus();
+        return;
+    }
+    
     const discount = parseFloat(document.getElementById('modalDiscount').value) || 0;
     const btn = this;
     btn.disabled = true;
@@ -1425,11 +1862,15 @@ document.getElementById('saveOrderBtn').addEventListener('click', function() {
     
     const requestData = {
         items: modalCartItems,
-        discount: discount
+        discount: discount,
+        customer: {
+            customer_id: customerId || null,
+            full_name: customerName,
+            phone: customerPhone
+        }
     };
     
     console.log('Sending request:', requestData);
-    console.log('URL:', window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '') + '/ajax/create_order_with_items.php');
     
     fetch('ajax/create_order_with_items.php', {
         method: 'POST',
@@ -1440,16 +1881,13 @@ document.getElementById('saveOrderBtn').addEventListener('click', function() {
     })
     .then(response => {
         console.log('Response status:', response.status);
-        console.log('Response headers:', response.headers);
         
-        // Đọc response as text trước để debug
         return response.text().then(text => {
             console.log('Response text:', text);
             try {
                 return JSON.parse(text);
             } catch (e) {
                 console.error('JSON parse error:', e);
-                console.error('Response was:', text);
                 throw new Error('Server trả về không phải JSON: ' + text.substring(0, 100));
             }
         });
@@ -1457,7 +1895,7 @@ document.getElementById('saveOrderBtn').addEventListener('click', function() {
     .then(data => {
         console.log('Response data:', data);
         if (data.success) {
-            alert('Đã tạo đơn hàng thành công!');
+            alert('Đã tạo đơn hàng thành công!' + (data.customer_message ? '\n' + data.customer_message : ''));
             location.reload();
         } else {
             alert('Lỗi: ' + (data.message || 'Không thể tạo đơn hàng'));
@@ -1481,7 +1919,181 @@ document.getElementById('createOrderModal').addEventListener('hidden.bs.modal', 
     document.getElementById('modalSearchMedicine').value = '';
     const quantityInputs = document.querySelectorAll('.medicine-quantity');
     quantityInputs.forEach(input => input.value = 0);
+    
+    // Reset customer fields
+    document.getElementById('customerSearch').value = '';
+    document.getElementById('customerName').value = '';
+    document.getElementById('customerPhone').value = '';
+    document.getElementById('customerId').value = '';
+    document.getElementById('customerSuggestions').style.display = 'none';
 });
+
+// ========================================
+// XỬ LÝ TÌM KIẾM KHÁCH HÀNG
+// ========================================
+
+let customerSearchTimeout;
+
+// Tìm kiếm khách hàng khi nhập
+document.getElementById('customerSearch').addEventListener('input', function() {
+    const keyword = this.value.trim();
+    
+    clearTimeout(customerSearchTimeout);
+    
+    if (keyword.length < 2) {
+        document.getElementById('customerSuggestions').style.display = 'none';
+        return;
+    }
+    
+    customerSearchTimeout = setTimeout(() => {
+        searchCustomers(keyword);
+    }, 300);
+});
+
+// Hàm tìm kiếm khách hàng qua AJAX
+function searchCustomers(keyword) {
+    console.log('Searching customers for:', keyword);
+    
+    fetch('ajax/search_customer.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'keyword=' + encodeURIComponent(keyword)
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('Customer search response:', data);
+        
+        if (data.success && data.customers && data.customers.length > 0) {
+            displayCustomerSuggestions(data.customers);
+        } else {
+            document.getElementById('customerSuggestions').innerHTML = 
+                '<div class="p-2 text-muted text-center">Không tìm thấy khách hàng</div>';
+            document.getElementById('customerSuggestions').style.display = 'block';
+        }
+    })
+    .catch(error => {
+        console.error('Customer search error:', error);
+        document.getElementById('customerSuggestions').style.display = 'none';
+    });
+}
+
+// Hiển thị gợi ý khách hàng
+function displayCustomerSuggestions(customers) {
+    const suggestionsDiv = document.getElementById('customerSuggestions');
+    
+    let html = '';
+    customers.slice(0, 5).forEach(customer => {
+        html += `
+            <div class="customer-suggestion-item p-2 border-bottom" 
+                 style="cursor: pointer;"
+                 data-id="${customer.customer_id}"
+                 data-name="${customer.full_name}"
+                 data-phone="${customer.phone}"
+                 data-email="${customer.email || ''}">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong><i class="bi bi-person-fill text-primary"></i> ${customer.full_name}</strong>
+                        <br><small class="text-muted"><i class="bi bi-telephone"></i> ${customer.phone}</small>
+                        ${customer.email ? '<br><small class="text-muted"><i class="bi bi-envelope"></i> ' + customer.email + '</small>' : ''}
+                    </div>
+                    <div>
+                        <i class="bi bi-check-circle text-success"></i>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    suggestionsDiv.innerHTML = html;
+    suggestionsDiv.style.display = 'block';
+    
+    // Thêm sự kiện click cho mỗi gợi ý
+    document.querySelectorAll('.customer-suggestion-item').forEach(item => {
+        item.addEventListener('click', function() {
+            selectCustomer(
+                this.getAttribute('data-id'),
+                this.getAttribute('data-name'),
+                this.getAttribute('data-phone'),
+                this.getAttribute('data-email')
+            );
+        });
+    });
+}
+
+// Chọn khách hàng từ gợi ý
+function selectCustomer(id, name, phone, email) {
+    console.log('Selected customer:', {id, name, phone, email});
+    
+    document.getElementById('customerId').value = id;
+    document.getElementById('customerName').value = name;
+    document.getElementById('customerPhone').value = phone;
+    document.getElementById('customerSearch').value = name + ' - ' + phone;
+    
+    // Ẩn gợi ý
+    document.getElementById('customerSuggestions').style.display = 'none';
+    
+    // Highlight các trường đã điền
+    document.getElementById('customerName').style.backgroundColor = '#d4edda';
+    document.getElementById('customerPhone').style.backgroundColor = '#d4edda';
+    
+    setTimeout(() => {
+        document.getElementById('customerName').style.backgroundColor = '';
+        document.getElementById('customerPhone').style.backgroundColor = '';
+    }, 1500);
+}
+
+// Ẩn gợi ý khi click bên ngoài
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('#customerSearch') && !e.target.closest('#customerSuggestions')) {
+        document.getElementById('customerSuggestions').style.display = 'none';
+    }
+});
+
+// Xử lý khi nhập trực tiếp vào trường tên hoặc SĐT
+document.getElementById('customerPhone').addEventListener('input', function() {
+    const phone = this.value.trim();
+    
+    // Chỉ cho phép nhập số
+    this.value = phone.replace(/[^0-9]/g, '');
+    
+    // Nếu nhập đủ 10-11 số, tự động tìm kiếm
+    if (phone.length >= 10) {
+        clearTimeout(customerSearchTimeout);
+        customerSearchTimeout = setTimeout(() => {
+            checkExistingCustomer(phone);
+        }, 500);
+    }
+});
+
+// Kiểm tra khách hàng đã tồn tại theo SĐT
+function checkExistingCustomer(phone) {
+    fetch('ajax/search_customer.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'keyword=' + encodeURIComponent(phone)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success && data.customers && data.customers.length > 0) {
+            const customer = data.customers[0];
+            
+            // Nếu tìm thấy khách hàng với SĐT này
+            if (customer.phone === phone) {
+                // Hỏi có muốn dùng thông tin cũ không
+                if (confirm('Số điện thoại này đã tồn tại!\n\nKhách hàng: ' + customer.full_name + '\nSĐT: ' + customer.phone + '\n\nBạn có muốn sử dụng thông tin khách hàng này không?')) {
+                    selectCustomer(customer.customer_id, customer.full_name, customer.phone, customer.email || '');
+                }
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Check existing customer error:', error);
+    });
+}
 
 // Load current order items when "Add More Medicines" button is clicked
 document.getElementById('addMoreMedicinesBtn')?.addEventListener('click', function() {
@@ -1743,5 +2355,110 @@ if (createOrderModal) {
 }
 
 </script>
+
+<script>
+// Auto scroll to current order details when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('=== AUTO-SCROLL DEBUG ===');
+    console.log('Page loaded, checking for current order...');
+    
+    // Kiểm tra xem có đơn hàng hiện tại không
+    const currentOrderSection = document.getElementById('currentOrderSection');
+    
+    if (currentOrderSection) {
+        console.log('✓ Current order section found!');
+        console.log('Section HTML:', currentOrderSection.innerHTML.substring(0, 200));
+        
+        // Scroll xuống phần đơn hàng hiện tại sau 500ms (đợi page render xong)
+        setTimeout(() => {
+            console.log('Scrolling to current order section...');
+            
+            currentOrderSection.scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'start' 
+            });
+            
+            // Highlight phần đơn hàng hiện tại với hiệu ứng nổi bật
+            const card = currentOrderSection.querySelector('.card');
+            if (card) {
+                console.log('✓ Card found, applying highlight effect');
+                
+                // Thêm hiệu ứng glow
+                card.style.boxShadow = '0 0 30px rgba(13, 110, 253, 0.8)';
+                card.style.transition = 'box-shadow 0.5s ease';
+                card.style.border = '3px solid #0d6efd';
+                
+                // Thêm animation pulse
+                card.style.animation = 'orderPulse 1s ease-in-out 2';
+                
+                // Xóa hiệu ứng sau 3 giây
+                setTimeout(() => {
+                    card.style.boxShadow = '';
+                    card.style.border = '';
+                    card.style.animation = '';
+                }, 3000);
+            } else {
+                console.log('✗ Card not found in section');
+            }
+            
+            console.log('✓ Auto-scroll completed');
+        }, 500);
+    } else {
+        console.log('✗ No current order section found');
+        console.log('Checking for pending orders...');
+        
+        // Nếu không có đơn hiện tại nhưng có đơn chưa thanh toán
+        const pendingOrderCards = document.querySelectorAll('.order-card-link');
+        console.log('Found ' + pendingOrderCards.length + ' pending order cards');
+        
+        if (pendingOrderCards.length > 0) {
+            console.log('Highlighting first pending order...');
+            const firstCard = pendingOrderCards[0];
+            
+            // Thêm hiệu ứng nhấp nháy để thu hút sự chú ý
+            firstCard.style.animation = 'orderPulse 1s ease-in-out 3';
+            firstCard.style.boxShadow = '0 0 15px rgba(13, 110, 253, 0.5)';
+            
+            setTimeout(() => {
+                firstCard.style.animation = '';
+                firstCard.style.boxShadow = '';
+            }, 3000);
+        }
+    }
+    
+    console.log('=== END AUTO-SCROLL DEBUG ===');
+});
+
+// Thêm CSS animation cho hiệu ứng pulse
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes orderPulse {
+        0%, 100% { 
+            transform: scale(1); 
+        }
+        50% { 
+            transform: scale(1.01); 
+            box-shadow: 0 0 40px rgba(13, 110, 253, 1);
+        }
+    }
+    
+    .order-card-link {
+        transition: all 0.3s ease;
+    }
+    
+    .order-card-link:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+`;
+document.head.appendChild(style);
+</script>
+
+<?php 
+// Include Barcode Scanner Modals
+require_once 'views/sales/barcode_scanner_zxing.php';  // ZXing Scanner (Mạnh nhất)
+require_once 'views/sales/scanned_medicine_modal.php';  // Modal hiển thị sản phẩm đã quét
+require_once 'views/sales/quick_add_medicine_modal.php';  // Quick add medicine modal
+?>
 
 <?php require_once 'views/layouts/footer.php'; ?>

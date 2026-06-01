@@ -53,6 +53,17 @@ require_once 'views/layouts/header.php';
                                         <th>Tên thuốc:</th>
                                         <td><strong class="text-primary"><?= htmlspecialchars($medicine['medicine_name']) ?></strong></td>
                                     </tr>
+                                    <?php if (!empty($medicine['barcode'])): ?>
+                                    <tr>
+                                        <th>Mã Barcode:</th>
+                                        <td>
+                                            <code class="fs-5 text-dark"><?= htmlspecialchars($medicine['barcode']) ?></code>
+                                            <span class="badge bg-success ms-2">
+                                                <i class="bi bi-upc-scan"></i> Có thể quét
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <?php endif; ?>
                                     <tr>
                                         <th>Danh mục:</th>
                                         <td>

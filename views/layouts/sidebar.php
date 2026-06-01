@@ -31,6 +31,14 @@
             </li>
             
             <li class="nav-item">
+                <a class="nav-link <?php echo $currentPage === 'customers' ? 'active' : ''; ?>" 
+                   href="index.php?page=customers">
+                    <i class="bi bi-people-fill me-2"></i>
+                    Khách hàng
+                </a>
+            </li>
+            
+            <li class="nav-item">
                 <a class="nav-link <?php echo $currentPage === 'medicines' ? 'active' : ''; ?>" 
                    href="index.php?page=medicines">
                     <i class="bi bi-capsule me-2"></i>

@@ -22,24 +22,76 @@
 <div class="card">
     <div class="card-header">
         <div class="row align-items-center">
-            <div class="col-md-6">
-                <h5 class="mb-0">Danh sách lô thuốc</h5>
-            </div>
-            <div class="col-md-6">
-                <div class="search-container position-relative">
-                    <div class="input-group">
-                        <span class="input-group-text bg-white border-end-0">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input type="text" class="form-control border-start-0" id="searchInput" 
-                               placeholder="Tìm kiếm lô thuốc..." autocomplete="off">
-                        <button class="btn btn-primary" type="button" id="searchButton">
-                            <i class="bi bi-search me-1"></i>Tìm
+            <div class="col-md-12">
+                <h5 class="mb-3">Danh sách lô thuốc</h5>
+                
+                <!-- Bộ lọc nâng cao -->
+                <div class="row g-2">
+                    <!-- Tìm kiếm -->
+                    <div class="col-md-4">
+                        <div class="search-container position-relative">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input type="text" class="form-control border-start-0" id="searchInput" 
+                                       placeholder="Tìm kiếm lô thuốc..." autocomplete="off">
+                            </div>
+                            <div id="searchSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
+                                 style="top: 100%; z-index: 1000; display: none; max-height: 300px; overflow-y: auto;">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Lọc theo trạng thái -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterStatus">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="active">Còn hàng</option>
+                            <option value="expired">Hết hạn</option>
+                            <option value="sold_out">Hết hàng</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Lọc theo nhà cung cấp -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterSupplier">
+                            <option value="">Tất cả NCC</option>
+                            <?php
+                            // Lấy danh sách nhà cung cấp
+                            $db = Database::getInstance();
+                            $suppliers = $db->query("SELECT DISTINCT supplier_id, supplier_name FROM suppliers ORDER BY supplier_name")->fetchAll();
+                            foreach ($suppliers as $supplier):
+                            ?>
+                                <option value="<?php echo $supplier['supplier_id']; ?>">
+                                    <?php echo htmlspecialchars($supplier['supplier_name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    
+                    <!-- Lọc theo hạn sử dụng -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterExpiry">
+                            <option value="">Tất cả hạn SD</option>
+                            <option value="expired">Đã hết hạn</option>
+                            <option value="expiring_soon">Sắp hết hạn (30 ngày)</option>
+                            <option value="valid">Còn hạn dài</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Nút Lọc -->
+                    <div class="col-md-1">
+                        <button class="btn btn-primary w-100" id="applyFiltersBtn">
+                            <i class="bi bi-funnel me-1"></i>Lọc
                         </button>
                     </div>
-                    <!-- Suggestions dropdown -->
-                    <div id="searchSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
-                         style="top: 100%; z-index: 1000; display: none; max-height: 300px; overflow-y: auto;">
+                    
+                    <!-- Nút reset -->
+                    <div class="col-md-1">
+                        <button class="btn btn-outline-secondary w-100" id="resetFilters">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Đặt lại
+                        </button>
                     </div>
                 </div>
             </div>
@@ -62,7 +114,9 @@
                 </thead>
                 <tbody>
                     <?php $stt = 1; foreach ($batches as $batch): ?>
-                        <tr>
+                        <tr data-supplier-id="<?php echo $batch['supplier_id'] ?? ''; ?>" 
+                            data-status="<?php echo $batch['status'] ?? ''; ?>"
+                            data-days-to-expiry="<?php echo $batch['days_to_expiry'] ?? 999; ?>">
                             <td><?php echo $stt++; ?></td>
                             <td><?php echo htmlspecialchars($batch['medicine_name']); ?></td>
                             <td><?php echo htmlspecialchars($batch['supplier_name'] ?? '-'); ?></td>
@@ -282,41 +336,47 @@ function searchSuggestions(keyword) {
     });
 }
 
-// Search input event
-document.getElementById('searchInput').addEventListener('input', function() {
-    const keyword = this.value.trim();
-    console.log('Input changed to:', keyword);
-    
-    clearTimeout(searchTimeout);
-    
-    // Always search table immediately
-    searchTable(keyword);
-    
-    // Show suggestions if keyword is long enough
-    if (keyword.length >= 2) {
-        searchTimeout = setTimeout(() => searchSuggestions(keyword), 300);
-    } else {
-        document.getElementById('searchSuggestions').style.display = 'none';
-    }
-});
+// ============ CODE CŨ - KHÔNG DÙNG NỮA ============
+// Các hàm này được thay thế bằng applyAllFilters() ở dưới
+// Để tránh conflict, ta comment lại event listeners cũ
 
-// Search button click
-document.getElementById('searchButton').addEventListener('click', function() {
-    const keyword = document.getElementById('searchInput').value.trim();
-    console.log('Search button clicked with:', keyword);
-    searchTable(keyword);
-    document.getElementById('searchSuggestions').style.display = 'none';
-});
+// // Search input event
+// document.getElementById('searchInput').addEventListener('input', function() {
+//     const keyword = this.value.trim();
+//     console.log('Input changed to:', keyword);
+//     
+//     clearTimeout(searchTimeout);
+//     
+//     // Always search table immediately
+//     searchTable(keyword);
+//     
+//     // Show suggestions if keyword is long enough
+//     if (keyword.length >= 2) {
+//         searchTimeout = setTimeout(() => searchSuggestions(keyword), 300);
+//     } else {
+//         document.getElementById('searchSuggestions').style.display = 'none';
+//     }
+// });
 
-// Enter key search
-document.getElementById('searchInput').addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') {
-        const keyword = this.value.trim();
-        console.log('Enter pressed with:', keyword);
-        searchTable(keyword);
-        document.getElementById('searchSuggestions').style.display = 'none';
-    }
-});
+// // Search button click
+// document.getElementById('searchButton').addEventListener('click', function() {
+//     const keyword = document.getElementById('searchInput').value.trim();
+//     console.log('Search button clicked with:', keyword);
+//     searchTable(keyword);
+//     document.getElementById('searchSuggestions').style.display = 'none';
+// });
+
+// // Enter key search
+// document.getElementById('searchInput').addEventListener('keypress', function(e) {
+//     if (e.key === 'Enter') {
+//         const keyword = this.value.trim();
+//         console.log('Enter pressed with:', keyword);
+//         searchTable(keyword);
+//         document.getElementById('searchSuggestions').style.display = 'none';
+//     }
+// });
+
+// ============ HẾT CODE CŨ ============
 
 // Click on suggestion
 document.addEventListener('click', function(e) {
@@ -335,6 +395,163 @@ document.addEventListener('click', function(e) {
 });
 
 console.log('Batch search script ready');
+
+// ===== BỘ LỌC NÂNG CAO HỢP NHẤT =====
+// Đợi DOM load xong
+document.addEventListener('DOMContentLoaded', function() {
+    const filterStatus = document.getElementById('filterStatus');
+    const filterSupplier = document.getElementById('filterSupplier');
+    const filterExpiry = document.getElementById('filterExpiry');
+    const resetFiltersBtn = document.getElementById('resetFilters');
+    const searchInput = document.getElementById('searchInput');
+    
+    if (!filterStatus || !filterSupplier || !filterExpiry || !resetFiltersBtn || !searchInput) {
+        console.error('Không tìm thấy các phần tử filter!');
+        return;
+    }
+    
+    console.log('✅ Bộ lọc nâng cao đã được kích hoạt!');
+
+    // Hàm lọc table - HỢP NHẤT tất cả bộ lọc
+    function applyAllFilters() {
+        const searchKeyword = searchInput.value.toLowerCase().trim();
+        const statusValue = filterStatus.value;
+        const supplierValue = filterSupplier.value;
+        const expiryValue = filterExpiry.value;
+        
+        console.log('Applying ALL filters:', {searchKeyword, statusValue, supplierValue, expiryValue});
+        
+        const rows = document.querySelectorAll('#batchesTable tbody tr');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            if (!row.cells || row.cells.length === 0) {
+                return;
+            }
+            
+            // Skip "no result" row
+            if (row.cells.length === 1 && row.className.includes('no-result-row')) {
+                row.style.display = 'none';
+                return;
+            }
+            
+            let showRow = true;
+            
+            // Lọc theo tìm kiếm
+            if (searchKeyword && showRow) {
+                const medicineName = row.cells[1]?.textContent.toLowerCase() || '';
+                const supplierName = row.cells[2]?.textContent.toLowerCase() || '';
+                if (!medicineName.includes(searchKeyword) && !supplierName.includes(searchKeyword)) {
+                    showRow = false;
+                }
+            }
+            
+            // Lọc theo trạng thái (dùng data attribute)
+            if (statusValue && showRow) {
+                const rowStatus = row.getAttribute('data-status');
+                if (rowStatus !== statusValue) {
+                    showRow = false;
+                }
+            }
+            
+            // Lọc theo nhà cung cấp (dùng data attribute)
+            if (supplierValue && showRow) {
+                const rowSupplierId = row.getAttribute('data-supplier-id');
+                if (rowSupplierId !== supplierValue) {
+                    showRow = false;
+                }
+            }
+            
+            // Lọc theo hạn sử dụng (dùng data attribute)
+            if (expiryValue && showRow) {
+                const daysToExpiry = parseInt(row.getAttribute('data-days-to-expiry') || 999);
+                
+                if (expiryValue === 'expired') {
+                    // Đã hết hạn (daysToExpiry < 0)
+                    if (daysToExpiry >= 0) {
+                        showRow = false;
+                    }
+                } else if (expiryValue === 'expiring_soon') {
+                    // Sắp hết hạn (0 <= daysToExpiry <= 30)
+                    if (daysToExpiry < 0 || daysToExpiry > 30) {
+                        showRow = false;
+                    }
+                } else if (expiryValue === 'valid') {
+                    // Còn hạn dài (daysToExpiry > 30)
+                    if (daysToExpiry <= 30) {
+                        showRow = false;
+                    }
+                }
+            }
+            
+            // Hiển thị/ẩn row
+            row.style.display = showRow ? '' : 'none';
+            if (showRow) visibleCount++;
+        });
+        
+        // Hiển thị thông báo nếu không có kết quả
+        const tbody = document.querySelector('#batchesTable tbody');
+        let noResultRow = tbody?.querySelector('.no-result-row');
+        
+        if (visibleCount === 0) {
+            if (!noResultRow) {
+                noResultRow = document.createElement('tr');
+                noResultRow.className = 'no-result-row';
+                noResultRow.innerHTML = `
+                    <td colspan="8" class="text-center py-4">
+                        <i class="bi bi-inbox fs-1 text-muted"></i>
+                        <p class="mt-2 text-muted">Không tìm thấy lô thuốc phù hợp với bộ lọc</p>
+                    </td>
+                `;
+                tbody.appendChild(noResultRow);
+            }
+        } else if (noResultRow) {
+            noResultRow.remove();
+        }
+        
+        console.log(`✅ Filtered Results: ${visibleCount} rows visible`);
+    }
+
+    // Gắn sự kiện cho nút LỌC (chỉ khi ấn nút thì lọc)
+    const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+    if (applyFiltersBtn) {
+        applyFiltersBtn.addEventListener('click', function() {
+            console.log('🔘 Filter button clicked');
+            applyAllFilters();
+        });
+    }
+
+    // Nút reset
+    resetFiltersBtn.addEventListener('click', function() {
+        console.log('🔄 Reset all filters');
+        searchInput.value = '';
+        filterStatus.value = '';
+        filterSupplier.value = '';
+        filterExpiry.value = '';
+        
+        // Reset table display
+        const rows = document.querySelectorAll('#batchesTable tbody tr');
+        rows.forEach(row => {
+            row.style.display = '';
+        });
+        
+        // Remove no result message
+        const noResultRow = document.querySelector('#batchesTable tbody .no-result-row');
+        if (noResultRow) {
+            noResultRow.remove();
+        }
+        
+        // Hide suggestions
+        const suggestions = document.getElementById('searchSuggestions');
+        if (suggestions) {
+            suggestions.style.display = 'none';
+        }
+        
+        console.log('✅ All filters reset');
+    });
+
+    console.log('🎯 Bộ lọc nâng cao - Nhấn nút LỌC để áp dụng!');
+});
 </script>
 
 <?php require_once 'views/layouts/footer.php'; ?>

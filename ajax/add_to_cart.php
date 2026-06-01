@@ -100,7 +100,7 @@ try {
     $invoiceId = $_SESSION['current_invoice_id'] ?? null;
     
     if (!$invoiceId) {
-        // Tạo invoice mới
+        // Tạo invoice mới (không cần customer, sẽ thêm sau)
         $invoiceNumber = 'INV' . date('YmdHis') . rand(100, 999);
         $userId = $_SESSION['user_id'];
         
@@ -108,13 +108,15 @@ try {
         require_once $basePath . '/helpers/qrcode.php';
         $qrCode = generateUniqueQRCode('INV');
         
-        $sql = "INSERT INTO invoices (invoice_number, user_id, total_amount, discount, final_amount, qr_code, payment_method) 
-                VALUES (?, ?, 0, 0, 0, ?, NULL)";
+        $sql = "INSERT INTO invoices (invoice_number, user_id, customer_id, total_amount, discount, final_amount, qr_code, payment_method) 
+                VALUES (?, ?, NULL, 0, 0, 0, ?, NULL)";
         $db->execute($sql, [$invoiceNumber, $userId, $qrCode]);
         $invoiceId = $db->lastInsertId();
         
         // Lưu invoice ID vào session
         $_SESSION['current_invoice_id'] = $invoiceId;
+        
+        error_log("Created new invoice: $invoiceNumber (ID: $invoiceId)");
         
         // Tạo file QR code (không bắt buộc phải thành công)
         try {

@@ -46,6 +46,7 @@ if (!isset($data['items']) || empty($data['items'])) {
 }
 
 $discount = isset($data['discount']) ? (float)$data['discount'] : 0;
+$customerData = isset($data['customer']) ? $data['customer'] : null;
 
 try {
     $db = Database::getInstance();
@@ -61,6 +62,45 @@ try {
         throw new Exception("Không tìm thấy pharmacy_id");
     }
     
+    // Xử lý khách hàng
+    $customerId = null;
+    $customerMessage = '';
+    
+    if ($customerData && !empty($customerData['full_name']) && !empty($customerData['phone'])) {
+        require_once $basePath . '/models/Customer.php';
+        $customerModel = new Customer();
+        
+        // Kiểm tra khách hàng đã tồn tại chưa
+        if (!empty($customerData['customer_id'])) {
+            // Đã chọn khách hàng có sẵn
+            $customerId = (int)$customerData['customer_id'];
+            $customerMessage = 'Đã gán khách hàng có sẵn';
+        } else {
+            // Kiểm tra theo số điện thoại
+            $existingCustomer = $customerModel->getByPhone($customerData['phone']);
+            
+            if ($existingCustomer) {
+                // Khách hàng đã tồn tại
+                $customerId = $existingCustomer['customer_id'];
+                $customerMessage = 'Khách hàng đã tồn tại, đã gán vào đơn hàng';
+            } else {
+                // Tạo khách hàng mới
+                $newCustomerData = [
+                    'full_name' => trim($customerData['full_name']),
+                    'phone' => trim($customerData['phone']),
+                    'created_by' => $_SESSION['user_id']
+                ];
+                
+                $customerId = $customerModel->create($newCustomerData);
+                
+                if ($customerId) {
+                    auditCreate('customers', $customerId, array_merge($newCustomerData, ['source' => 'sales']));
+                    $customerMessage = 'Đã tạo khách hàng mới';
+                }
+            }
+        }
+    }
+    
     // Không xóa đơn cũ nữa - mỗi lần tạo là đơn mới
     // Xóa session để không conflict
     unset($_SESSION['current_invoice_id']);
@@ -74,12 +114,13 @@ try {
     $qrCode = 'INV_' . time() . '_' . rand(1000, 9999);
     
     // Tạo invoice - đặt payment_method = NULL để đánh dấu chưa thanh toán
-    $sql = "INSERT INTO invoices (invoice_number, user_id, total_amount, discount, final_amount, qr_code, payment_method, pharmacy_id) 
-            VALUES (?, ?, 0, 0, 0, ?, NULL, ?)";
+    $sql = "INSERT INTO invoices (invoice_number, user_id, customer_id, total_amount, discount, final_amount, qr_code, payment_method, pharmacy_id) 
+            VALUES (?, ?, ?, 0, 0, 0, ?, NULL, ?)";
     $stmt = $conn->prepare($sql);
     $stmt->execute([
         $invoiceNumber,
         $_SESSION['user_id'],
+        $customerId,
         $qrCode,
         $pharmacyId
     ]);

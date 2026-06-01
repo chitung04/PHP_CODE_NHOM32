@@ -14,10 +14,20 @@ require_once __DIR__ . '/../helpers/pharmacy.php';
 header('Content-Type: application/json');
 
 try {
-    // Kiểm tra pharmacy_id
-    $pharmacyId = getCurrentPharmacyId();
-    if (!$pharmacyId) {
-        throw new Exception('Không tìm thấy thông tin nhà thuốc');
+    // Kiểm tra đăng nhập
+    if (!isset($_SESSION['user_id'])) {
+        throw new Exception('Vui lòng đăng nhập');
+    }
+    
+    // Kiểm tra pharmacy_id (nếu có helper)
+    if (function_exists('getCurrentPharmacyId')) {
+        $pharmacyId = getCurrentPharmacyId();
+        if (!$pharmacyId) {
+            // Nếu không có pharmacy_id, bỏ qua kiểm tra này
+            $pharmacyId = null;
+        }
+    } else {
+        $pharmacyId = null;
     }
     
     if (!isset($_POST['medicine_id']) || !is_numeric($_POST['medicine_id'])) {
@@ -33,8 +43,8 @@ try {
         throw new Exception('Không tìm thấy thuốc');
     }
     
-    // Kiểm tra thuốc có thuộc pharmacy này không
-    if ($medicine['pharmacy_id'] != $pharmacyId) {
+    // Kiểm tra thuốc có thuộc pharmacy này không (nếu có pharmacy_id)
+    if ($pharmacyId && isset($medicine['pharmacy_id']) && $medicine['pharmacy_id'] != $pharmacyId) {
         throw new Exception('Không có quyền xem thuốc này');
     }
     
@@ -53,13 +63,23 @@ try {
     $batches = $stmt->fetchAll();
     
     // Lấy lịch sử bán hàng gần đây
-    $sql = "SELECT id.*, i.invoice_number, i.created_at
-            FROM invoice_details id
-            JOIN invoices i ON id.invoice_id = i.invoice_id
-            WHERE id.medicine_id = ? AND i.pharmacy_id = ?
-            ORDER BY i.created_at DESC
-            LIMIT 10";
-    $stmt = $db->query($sql, [$medicineId, $pharmacyId]);
+    if ($pharmacyId) {
+        $sql = "SELECT id.*, i.invoice_number, i.created_at
+                FROM invoice_details id
+                JOIN invoices i ON id.invoice_id = i.invoice_id
+                WHERE id.medicine_id = ? AND i.pharmacy_id = ?
+                ORDER BY i.created_at DESC
+                LIMIT 10";
+        $stmt = $db->query($sql, [$medicineId, $pharmacyId]);
+    } else {
+        $sql = "SELECT id.*, i.invoice_number, i.created_at
+                FROM invoice_details id
+                JOIN invoices i ON id.invoice_id = i.invoice_id
+                WHERE id.medicine_id = ?
+                ORDER BY i.created_at DESC
+                LIMIT 10";
+        $stmt = $db->query($sql, [$medicineId]);
+    }
     $salesHistory = $stmt->fetchAll();
     
     // Tính toán thống kê

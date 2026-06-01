@@ -37,28 +37,121 @@ $qrCodeEnabled = canQRCodeWork();
 <div class="card">
     <div class="card-header">
         <div class="row align-items-center">
-            <div class="col-md-6">
+            <div class="col-md-12">
                 <?php if (isManager()): ?>
-                    <h5 class="mb-0">Danh sách thuốc</h5>
+                    <h5 class="mb-3">Danh sách thuốc</h5>
                 <?php else: ?>
-                    <h5 class="mb-0">Tìm kiếm thuốc</h5>
+                    <h5 class="mb-3">Tìm kiếm thuốc</h5>
                 <?php endif; ?>
-            </div>
-            <div class="col-md-6">
-                <div class="search-container position-relative">
-                    <div class="input-group">
-                        <span class="input-group-text bg-white border-end-0">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input type="text" class="form-control border-start-0" id="searchInput" 
-                               placeholder="Nhập tên thuốc để tìm kiếm..." autocomplete="off">
-                        <button class="btn btn-primary" type="button" id="searchButton">
-                            <i class="bi bi-search me-1"></i>Tìm
+                
+                <!-- Bộ lọc nâng cao -->
+                <div class="row g-2">
+                    <!-- Tìm kiếm -->
+                    <div class="col-md-4">
+                        <div class="search-container position-relative">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input type="text" class="form-control border-start-0" id="searchInput" 
+                                       placeholder="Nhập tên thuốc để tìm kiếm..." autocomplete="off">
+                            </div>
+                            <div id="searchSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
+                                 style="top: 100%; z-index: 1000; display: none; max-height: 300px; overflow-y: auto;">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Lọc theo danh mục -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterCategory">
+                            <option value="">Tất cả danh mục</option>
+                            <?php
+                            $db = Database::getInstance();
+                            require_once 'helpers/pharmacy.php';
+                            $pharmacyId = requirePharmacyId();
+                            
+                            $categoriesRaw = $db->query("
+                                SELECT DISTINCT c.category_id, c.category_name 
+                                FROM categories c
+                                INNER JOIN medicines m ON c.category_id = m.category_id
+                                WHERE c.pharmacy_id = ? AND m.pharmacy_id = ?
+                                ORDER BY c.category_name ASC
+                            ", [$pharmacyId, $pharmacyId])->fetchAll();
+                            
+                            $categories = [];
+                            $seenNames = [];
+                            foreach ($categoriesRaw as $cat) {
+                                $name = trim($cat['category_name']);
+                                if (!in_array($name, $seenNames)) {
+                                    $seenNames[] = $name;
+                                    $categories[] = $cat;
+                                }
+                            }
+                            
+                            foreach ($categories as $cat):
+                            ?>
+                                <option value="<?php echo $cat['category_id']; ?>">
+                                    <?php echo htmlspecialchars($cat['category_name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    
+                    <!-- Lọc theo đơn vị -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterUnit">
+                            <option value="">Tất cả đơn vị</option>
+                            <?php
+                            $unitsRaw = $db->query("
+                                SELECT DISTINCT u.unit_id, u.unit_name 
+                                FROM units u
+                                INNER JOIN medicines m ON u.unit_id = m.unit_id
+                                WHERE u.pharmacy_id = ? AND m.pharmacy_id = ?
+                                ORDER BY u.unit_name ASC
+                            ", [$pharmacyId, $pharmacyId])->fetchAll();
+                            
+                            $units = [];
+                            $seenUnits = [];
+                            foreach ($unitsRaw as $unit) {
+                                $name = trim($unit['unit_name']);
+                                if (!in_array($name, $seenUnits)) {
+                                    $seenUnits[] = $name;
+                                    $units[] = $unit;
+                                }
+                            }
+                            
+                            foreach ($units as $unit):
+                            ?>
+                                <option value="<?php echo $unit['unit_id']; ?>">
+                                    <?php echo htmlspecialchars($unit['unit_name']); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    
+                    <!-- Lọc theo tồn kho -->
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterStock">
+                            <option value="">Tất cả tồn kho</option>
+                            <option value="in_stock">Còn hàng (>0)</option>
+                            <option value="low_stock">Sắp hết (<10)</option>
+                            <option value="out_of_stock">Hết hàng (=0)</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Nút Lọc -->
+                    <div class="col-md-1">
+                        <button class="btn btn-primary w-100" id="applyFiltersBtn">
+                            <i class="bi bi-funnel me-1"></i>Lọc
                         </button>
                     </div>
-                    <!-- Suggestions dropdown -->
-                    <div id="searchSuggestions" class="position-absolute w-100 bg-white border rounded shadow-sm" 
-                         style="top: 100%; z-index: 1000; display: none; max-height: 300px; overflow-y: auto;">
+                    
+                    <!-- Nút reset -->
+                    <div class="col-md-1">
+                        <button class="btn btn-outline-secondary w-100" id="resetFilters">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Đặt lại
+                        </button>
                     </div>
                 </div>
             </div>
@@ -71,6 +164,7 @@ $qrCodeEnabled = canQRCodeWork();
                     <tr>
                         <th>ID</th>
                         <th>Tên thuốc</th>
+                        <th>Barcode</th>
                         <th>Danh mục</th>
                         <th>Đơn vị</th>
                         <th>Giá bán</th>
@@ -81,17 +175,26 @@ $qrCodeEnabled = canQRCodeWork();
                 <tbody>
                     <?php if (empty($medicines)): ?>
                         <tr>
-                            <td colspan="7" class="text-center text-muted">
+                            <td colspan="8" class="text-center text-muted">
                                 <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                                 Chưa có thuốc nào
                             </td>
                         </tr>
                     <?php else: ?>
                         <?php $stt = 1; foreach ($medicines as $medicine): ?>
-                            <tr>
+                            <tr data-category-id="<?php echo $medicine['category_id'] ?? ''; ?>" 
+                                data-unit-id="<?php echo $medicine['unit_id'] ?? ''; ?>"
+                                data-inventory="<?php echo $medicine['inventory'] ?? 0; ?>">
                                 <td><?php echo $stt++; ?></td>
                                 <td>
                                     <strong><?php echo htmlspecialchars($medicine['medicine_name']); ?></strong>
+                                </td>
+                                <td>
+                                    <?php if (!empty($medicine['barcode'])): ?>
+                                        <code class="text-dark"><?php echo htmlspecialchars($medicine['barcode']); ?></code>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
+                                    <?php endif; ?>
                                 </td>
                                 <td>
                                     <?php if ($medicine['category_name']): ?>
@@ -294,41 +397,47 @@ function searchSuggestions(keyword) {
     });
 }
 
-// Search input event
-document.getElementById('searchInput').addEventListener('input', function() {
-    const keyword = this.value.trim();
-    console.log('Input changed to:', keyword);
-    
-    clearTimeout(searchTimeout);
-    
-    // Always search table immediately
-    searchTable(keyword);
-    
-    // Show suggestions if keyword is long enough
-    if (keyword.length >= 2) {
-        searchTimeout = setTimeout(() => searchSuggestions(keyword), 300);
-    } else {
-        document.getElementById('searchSuggestions').style.display = 'none';
-    }
-});
+// ============ CODE CŨ - KHÔNG DÙNG NỮA ============
+// Các hàm này được thay thế bằng applySalesFilters() ở dưới
+// Để tránh conflict, ta comment lại event listeners cũ
 
-// Search button click
-document.getElementById('searchButton').addEventListener('click', function() {
-    const keyword = document.getElementById('searchInput').value.trim();
-    console.log('Search button clicked with:', keyword);
-    searchTable(keyword);
-    document.getElementById('searchSuggestions').style.display = 'none';
-});
+// // Search input event
+// document.getElementById('searchInput').addEventListener('input', function() {
+//     const keyword = this.value.trim();
+//     console.log('Input changed to:', keyword);
+//     
+//     clearTimeout(searchTimeout);
+//     
+//     // Always search table immediately
+//     searchTable(keyword);
+//     
+//     // Show suggestions if keyword is long enough
+//     if (keyword.length >= 2) {
+//         searchTimeout = setTimeout(() => searchSuggestions(keyword), 300);
+//     } else {
+//         document.getElementById('searchSuggestions').style.display = 'none';
+//     }
+// });
 
-// Enter key search
-document.getElementById('searchInput').addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') {
-        const keyword = this.value.trim();
-        console.log('Enter pressed with:', keyword);
-        searchTable(keyword);
-        document.getElementById('searchSuggestions').style.display = 'none';
-    }
-});
+// // Search button click
+// document.getElementById('searchButton').addEventListener('click', function() {
+//     const keyword = document.getElementById('searchInput').value.trim();
+//     console.log('Search button clicked with:', keyword);
+//     searchTable(keyword);
+//     document.getElementById('searchSuggestions').style.display = 'none';
+// });
+
+// // Enter key search
+// document.getElementById('searchInput').addEventListener('keypress', function(e) {
+//     if (e.key === 'Enter') {
+//         const keyword = this.value.trim();
+//         console.log('Enter pressed with:', keyword);
+//         searchTable(keyword);
+//         document.getElementById('searchSuggestions').style.display = 'none';
+//     }
+// });
+
+// ============ HẾT CODE CŨ ============
 
 // Click on suggestion
 document.addEventListener('click', function(e) {
@@ -412,6 +521,164 @@ document.addEventListener('click', function(e) {
 });
 
 console.log('Medicine search script ready');
+
+// ===== BỘ LỌC NÂNG CAO ĐƯỢC HỢP NHẤT =====
+// Đợi DOM load xong
+document.addEventListener('DOMContentLoaded', function() {
+    const filterCategory = document.getElementById('filterCategory');
+    const filterUnit = document.getElementById('filterUnit');
+    const filterStock = document.getElementById('filterStock');
+    const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+    const resetFiltersBtn = document.getElementById('resetFilters');
+    const searchInput = document.getElementById('searchInput');
+    
+    if (!filterCategory || !filterUnit || !filterStock || !applyFiltersBtn || !resetFiltersBtn || !searchInput) {
+        console.error('Không tìm thấy các phần tử filter!', {
+            filterCategory, filterUnit, filterStock, applyFiltersBtn, resetFiltersBtn, searchInput
+        });
+        return;
+    }
+    
+    console.log('✅ Bộ lọc nâng cao đã được kích hoạt!');
+
+    // Hàm lọc table - HỢP NHẤT tất cả bộ lọc
+    function applyAllFilters() {
+        const searchKeyword = searchInput.value.toLowerCase().trim();
+        const categoryValue = filterCategory.value;
+        const unitValue = filterUnit.value;
+        const stockValue = filterStock.value;
+        
+        console.log('🔍 Applying ALL filters:', {searchKeyword, categoryValue, unitValue, stockValue});
+        
+        const rows = document.querySelectorAll('#medicinesTable tbody tr');
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            // Skip if no cells - invalid row
+            if (!row.cells || row.cells.length === 0) {
+                return;
+            }
+            
+            // Skip if this is the "no medicines" row or no-result-row
+            if (row.cells.length === 1 && (row.cells[0].colSpan === 8 || row.className.includes('no-result-row'))) {
+                row.style.display = 'none';
+                return;
+            }
+            
+            let showRow = true;
+            
+            // Lọc theo tìm kiếm (kiểm tra tên thuốc và barcode)
+            if (searchKeyword && showRow) {
+                const medicineName = row.cells[1]?.textContent.toLowerCase() || '';
+                const barcode = row.cells[2]?.textContent.toLowerCase() || '';
+                if (!medicineName.includes(searchKeyword) && !barcode.includes(searchKeyword)) {
+                    showRow = false;
+                }
+            }
+            
+            // Lọc theo danh mục
+            if (categoryValue && showRow) {
+                const rowCategoryId = row.getAttribute('data-category-id');
+                if (rowCategoryId !== categoryValue) {
+                    showRow = false;
+                }
+            }
+            
+            // Lọc theo đơn vị
+            if (unitValue && showRow) {
+                const rowUnitId = row.getAttribute('data-unit-id');
+                if (rowUnitId !== unitValue) {
+                    showRow = false;
+                }
+            }
+            
+            // Lọc theo tồn kho
+            if (stockValue && showRow) {
+                const inventory = parseInt(row.getAttribute('data-inventory') || 0);
+                
+                if (stockValue === 'in_stock') {
+                    // Còn hàng (>0)
+                    if (inventory <= 0) {
+                        showRow = false;
+                    }
+                } else if (stockValue === 'low_stock') {
+                    // Sắp hết (<10)
+                    if (inventory >= 10 || inventory <= 0) {
+                        showRow = false;
+                    }
+                } else if (stockValue === 'out_of_stock') {
+                    // Hết hàng (=0)
+                    if (inventory !== 0) {
+                        showRow = false;
+                    }
+                }
+            }
+            
+            // Hiển thị/ẩn row
+            row.style.display = showRow ? '' : 'none';
+            if (showRow) visibleCount++;
+        });
+        
+        // Hiển thị thông báo nếu không có kết quả
+        const tbody = document.querySelector('#medicinesTable tbody');
+        let noResultRow = tbody?.querySelector('.no-result-row');
+        
+        if (visibleCount === 0) {
+            if (!noResultRow) {
+                noResultRow = document.createElement('tr');
+                noResultRow.className = 'no-result-row';
+                noResultRow.innerHTML = `
+                    <td colspan="8" class="text-center py-4">
+                        <i class="bi bi-inbox fs-1 text-muted"></i>
+                        <p class="mt-2 text-muted">Không tìm thấy thuốc phù hợp với bộ lọc</p>
+                    </td>
+                `;
+                tbody.appendChild(noResultRow);
+            }
+        } else if (noResultRow) {
+            noResultRow.remove();
+        }
+        
+        console.log(`✅ Filtered Results: ${visibleCount} rows visible`);
+    }
+
+    // Gắn sự kiện cho nút LỌC (chỉ khi ấn nút thì lọc)
+    applyFiltersBtn.addEventListener('click', function() {
+        console.log('🔘 Filter button clicked');
+        applyAllFilters();
+    });
+
+    // Nút reset
+    resetFiltersBtn.addEventListener('click', function() {
+        console.log('🔄 Reset all filters');
+        searchInput.value = '';
+        filterCategory.value = '';
+        filterUnit.value = '';
+        filterStock.value = '';
+        
+        // Reset table display
+        const rows = document.querySelectorAll('#medicinesTable tbody tr');
+        rows.forEach(row => {
+            row.style.display = '';
+        });
+        
+        // Remove no result message
+        const noResultRow = document.querySelector('#medicinesTable tbody .no-result-row');
+        if (noResultRow) {
+            noResultRow.remove();
+        }
+        
+        // Hide suggestions
+        const suggestions = document.getElementById('searchSuggestions');
+        if (suggestions) {
+            suggestions.style.display = 'none';
+        }
+        
+        console.log('✅ All filters reset');
+    });
+
+    console.log('🎯 Bộ lọc nâng cao - Nhấn nút LỌC để áp dụng!');
+});
 </script>
 
 <?php require_once 'views/layouts/footer.php'; ?>

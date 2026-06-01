@@ -10,7 +10,9 @@ class AuthController {
         try {
             $this->pdo = new PDO("mysql:host=localhost;dbname=qlnt_db", "root", "");
             $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            error_log("AuthController - Database connected successfully");
         } catch (Exception $e) {
+            error_log("AuthController - Database connection failed: " . $e->getMessage());
             $this->pdo = null;
         }
         
@@ -20,8 +22,12 @@ class AuthController {
     public function login() {
         $error = '';
         
+        // DEBUG: Log request
+        error_log("LOGIN ATTEMPT - Method: " . $_SERVER['REQUEST_METHOD']);
+        
         // Nếu đã đăng nhập, chuyển về dashboard
         if ($this->secureSession->isLoggedIn()) {
+            error_log("LOGIN - Already logged in, redirecting to dashboard");
             header('Location: index.php?page=dashboard');
             exit;
         }
@@ -31,30 +37,50 @@ class AuthController {
             $username = trim($_POST['username'] ?? '');
             $password = $_POST['password'] ?? '';
             
+            error_log("LOGIN - Username: {$username}, Password length: " . strlen($password));
+            
             if (empty($username) || empty($password)) {
                 $error = 'Vui lòng nhập tên đăng nhập và mật khẩu';
+                error_log("LOGIN - Empty username or password");
             } else {
                 $user = $this->authenticate($username, $password);
                 
                 if ($user) {
+                    error_log("LOGIN - Authentication successful for user: {$username}");
+                    
                     // Sử dụng secure session để đăng nhập
-                    $this->secureSession->login(
-                        $user['user_id'],
-                        $user['username'],
-                        $user['full_name'],
-                        $user['role']
-                    );
-                    
-                    // Lưu pharmacy_id và is_root_admin vào session
-                    $_SESSION['pharmacy_id'] = $user['pharmacy_id'];
-                    $_SESSION['is_root_admin'] = $user['is_root_admin'] ?? 0;
-                    
-                    // GHI LOG ĐĂNG NHẬP THÀNH CÔNG
-                    auditLogin($username, true);
-                    
-                    header('Location: index.php?page=dashboard');
-                    exit;
+                    try {
+                        $this->secureSession->login(
+                            $user['user_id'],
+                            $user['username'],
+                            $user['full_name'],
+                            $user['role']
+                        );
+                        
+                        error_log("LOGIN - Session created successfully");
+                        
+                        // Lưu pharmacy_id và is_root_admin vào session
+                        $_SESSION['pharmacy_id'] = $user['pharmacy_id'] ?? 1;
+                        $_SESSION['is_root_admin'] = $user['is_root_admin'] ?? 0;
+                        
+                        error_log("LOGIN - Session data: " . print_r($_SESSION, true));
+                        
+                        // GHI LOG ĐĂNG NHẬP THÀNH CÔNG
+                        auditLogin($username, true);
+                        
+                        error_log("LOGIN - Redirecting to dashboard");
+                        
+                        // Đảm bảo không có output trước redirect
+                        ob_clean();
+                        header('Location: index.php?page=dashboard');
+                        exit;
+                    } catch (Exception $e) {
+                        error_log("LOGIN - Error creating session: " . $e->getMessage());
+                        $error = 'Lỗi tạo phiên đăng nhập: ' . $e->getMessage();
+                    }
                 } else {
+                    error_log("LOGIN - Authentication failed for user: {$username}");
+                    
                     // GHI LOG ĐĂNG NHẬP THẤT BẠI
                     auditLogin($username, false);
                     
@@ -67,19 +93,32 @@ class AuthController {
     }
     
     private function authenticate($username, $password) {
+        error_log("AUTHENTICATE - Start for username: {$username}");
+        
         // Thử database trước
         if ($this->pdo) {
             try {
                 $stmt = $this->pdo->prepare("SELECT * FROM users WHERE username = ? AND is_active = 1");
                 $stmt->execute([$username]);
-                $user = $stmt->fetch();
+                $user = $stmt->fetch(PDO::FETCH_ASSOC);
                 
-                if ($user && password_verify($password, $user['password'])) {
-                    return $user;
+                if ($user) {
+                    error_log("AUTHENTICATE - User found in database");
+                    if (password_verify($password, $user['password'])) {
+                        error_log("AUTHENTICATE - Password verified from database");
+                        return $user;
+                    } else {
+                        error_log("AUTHENTICATE - Password verification failed");
+                    }
+                } else {
+                    error_log("AUTHENTICATE - User not found in database");
                 }
             } catch (Exception $e) {
+                error_log("AUTHENTICATE - Database error: " . $e->getMessage());
                 // Fallback nếu database lỗi
             }
+        } else {
+            error_log("AUTHENTICATE - No database connection, using fallback");
         }
         
         // Fallback authentication với mật khẩu 123456
@@ -114,8 +153,11 @@ class AuthController {
         ];
         
         if (isset($fallbackUsers[$username]) && $password === '123456') {
+            error_log("AUTHENTICATE - Fallback authentication successful for: {$username}");
             return $fallbackUsers[$username];
         }
+        
+        error_log("AUTHENTICATE - Authentication failed for: {$username}");
         
         return false;
     }

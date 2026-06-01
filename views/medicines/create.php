@@ -24,6 +24,20 @@
                                placeholder="Nhập tên thuốc">
                     </div>
                     
+                    <div class="mb-3">
+                        <label class="form-label">Mã Barcode/QR Code</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" name="barcode" id="barcodeInput" maxlength="100"
+                                   placeholder="Nhập mã barcode (VD: 8934567890123)">
+                            <button class="btn btn-warning" type="button" onclick="openBarcodeScanner('barcodeInput')">
+                                <i class="bi bi-upc-scan me-1"></i>Quét mã
+                            </button>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i> Mã barcode giúp quét nhanh khi bán hàng. Hỗ trợ: EAN-13, EAN-8, CODE-128, QR Code...
+                        </small>
+                    </div>
+                    
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Danh mục</label>
@@ -89,5 +103,8 @@
         </div>
     </div>
 </div>
+
+<!-- Include ZXing Scanner (Shared) -->
+<?php require_once 'views/shared/barcode_scanner_universal.php'; ?>
 
 <?php require_once 'views/layouts/footer.php'; ?>

@@ -95,11 +95,15 @@ class Batch {
         require_once 'helpers/qrcode.php';
         $qrCode = generateUniqueQRCode('BATCH');
         
-        $sql = "INSERT INTO batches (medicine_id, supplier_id, quantity, expiry_date, import_date, qr_code, pharmacy_id) 
-                VALUES (?, ?, ?, ?, ?, ?, ?)";
+        // Tạo batch_number nếu không có
+        $batchNumber = $data['batch_number'] ?? ('LOT' . date('Ymd') . '_' . rand(1000, 9999));
+        
+        $sql = "INSERT INTO batches (medicine_id, batch_number, supplier_id, quantity, expiry_date, import_date, qr_code, pharmacy_id) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         
         $result = $this->db->execute($sql, [
             $data['medicine_id'],
+            $batchNumber,
             $data['supplier_id'] ?? null,
             $data['quantity'],
             $data['expiry_date'],

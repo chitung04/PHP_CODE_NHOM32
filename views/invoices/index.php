@@ -45,6 +45,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Mã đơn hàng</th>
+                        <th>Khách hàng</th>
                         <th>Nhân viên</th>
                         <th>Ngày tạo</th>
                         <th>Tổng tiền</th>
@@ -56,7 +57,7 @@
                 <tbody>
                     <?php if (empty($invoices)): ?>
                         <tr>
-                            <td colspan="8" class="text-center text-muted">
+                            <td colspan="9" class="text-center text-muted">
                                 <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                                 Chưa có đơn hàng nào
                             </td>
@@ -67,6 +68,17 @@
                                 <td><?php echo $stt++; ?></td>
                                 <td>
                                     <strong><?php echo htmlspecialchars($invoice['invoice_number']); ?></strong>
+                                </td>
+                                <td>
+                                    <?php if (!empty($invoice['customer_name'])): ?>
+                                        <i class="bi bi-person-fill text-primary"></i>
+                                        <?php echo htmlspecialchars($invoice['customer_name']); ?>
+                                        <?php if (!empty($invoice['customer_phone'])): ?>
+                                            <br><small class="text-muted"><?php echo htmlspecialchars($invoice['customer_phone']); ?></small>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
+                                    <?php endif; ?>
                                 </td>
                                 <td><?php echo htmlspecialchars($invoice['staff_name'] ?? 'N/A'); ?></td>
                                 <td><?php echo date('d/m/Y H:i', strtotime($invoice['created_at'])); ?></td>

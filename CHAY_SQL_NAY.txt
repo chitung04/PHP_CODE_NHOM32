@@ -1,0 +1,61 @@
+═══════════════════════════════════════════════════════
+📋 HƯỚNG DẪN CHẠY SQL - ĐƠN GIẢN NHẤT
+═══════════════════════════════════════════════════════
+
+🎯 MỤC ĐÍCH: Cập nhật database để giỏ hàng hoạt động đúng
+
+═══════════════════════════════════════════════════════
+📝 CÁCH CHẠY:
+═══════════════════════════════════════════════════════
+
+1. Mở phpMyAdmin: http://localhost/phpmyadmin
+
+2. Chọn database "qlnt_db" bên trái
+
+3. Click tab "SQL" ở trên
+
+4. Mở file: database/SIMPLE_UPDATE.sql
+
+5. Copy TOÀN BỘ nội dung file
+
+6. Paste vào ô SQL
+
+7. Click nút "Go" (hoặc "Thực hiện")
+
+═══════════════════════════════════════════════════════
+⚠️ NẾU GẶP LỖI:
+═══════════════════════════════════════════════════════
+
+❌ Lỗi "Duplicate column name 'customer_id'"
+   → BỎ QUA, cột đã tồn tại rồi
+
+❌ Lỗi "Duplicate key name 'fk_invoice_customer'"
+   → BỎ QUA, foreign key đã tồn tại rồi
+
+❌ Lỗi "Duplicate column name 'barcode'"
+   → BỎ QUA, cột đã tồn tại rồi
+
+❌ Lỗi "Duplicate key name 'idx_barcode'"
+   → BỎ QUA, index đã tồn tại rồi
+
+❌ Lỗi "Table 'customers' doesn't exist"
+   → Chạy lại từ đầu, đảm bảo chọn đúng database
+
+═══════════════════════════════════════════════════════
+✅ SAU KHI CHẠY XONG:
+═══════════════════════════════════════════════════════
+
+Bạn sẽ thấy:
+- ✅ ĐÃ HOÀN TẤT CẬP NHẬT!
+- Bảng cấu trúc invoices (có cột customer_id)
+- Thống kê dữ liệu
+
+═══════════════════════════════════════════════════════
+🎉 XONG! Bây giờ thử:
+═══════════════════════════════════════════════════════
+
+1. Quét mã sản phẩm
+2. Thêm vào giỏ hàng
+3. Ấn nút "Giỏ hàng" → Sẽ thấy đơn hàng!
+
+═══════════════════════════════════════════════════════

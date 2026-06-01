@@ -91,9 +91,13 @@ class Invoice {
         require_once 'helpers/pharmacy.php';
         $pharmacyId = requirePharmacyId();
         
-        $sql = "SELECT i.*, u.full_name as staff_name
+        $sql = "SELECT i.*, u.full_name as staff_name,
+                       c.customer_id, c.full_name as customer_name, 
+                       c.phone as customer_phone, c.email as customer_email,
+                       c.address as customer_address
                 FROM invoices i
                 LEFT JOIN users u ON i.user_id = u.user_id
+                LEFT JOIN customers c ON i.customer_id = c.customer_id
                 WHERE i.invoice_id = ? AND i.pharmacy_id = ?";
         $stmt = $this->db->query($sql, [$id, $pharmacyId]);
         return $stmt->fetch();
@@ -121,9 +125,11 @@ class Invoice {
         require_once 'helpers/pharmacy.php';
         $pharmacyId = requirePharmacyId();
         
-        $sql = "SELECT i.*, u.full_name as staff_name
+        $sql = "SELECT i.*, u.full_name as staff_name, 
+                       c.full_name as customer_name, c.phone as customer_phone
                 FROM invoices i
                 LEFT JOIN users u ON i.user_id = u.user_id
+                LEFT JOIN customers c ON i.customer_id = c.customer_id
                 WHERE i.pharmacy_id = ?
                 ORDER BY i.created_at DESC
                 LIMIT 100";
